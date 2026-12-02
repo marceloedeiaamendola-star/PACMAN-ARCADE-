@@ -293,15 +293,25 @@ function collide(){
 function endGame(){running=false;stopSiren();stopFrightSound();over=true;ui.overlay.style.display='flex';ui.overlay.querySelector('.logo').textContent='GAME OVER';ui.overlay.querySelector('.sub').textContent='PONTUAÇÃO: '+score;document.getElementById('start').textContent='JOGAR NOVAMENTE'}
 function nextLevel(){level++;stopFrightSound();stopSiren();resetBoard();startSiren();tone(660,.15);setTimeout(()=>tone(880,.2),150)}
 function frame(ts){
- if(!running)return;const dt=Math.min((ts-last)/1000||0,.04);last=ts;
- if(!paused){
-  stepEntity(player,6.1,dt,true);player.mouth+=dt*12;
-  ghosts.forEach(g=>ghostMove(g,dt));
-  if(powerTimer>0){powerTimer-=dt;if(powerTimer<=0)stopFrightSound()}
-  if(fruitTimer>0)fruitTimer-=dt;else if(!fruit&&Math.random()<.003){fruit={x:9,y:13};fruitTimer=5}
-  collide();if(dots<=0)nextLevel();draw();
+ if(!running)return;
+ try{
+  const dt=Math.min((ts-last)/1000||0,.04);last=ts;
+  if(!paused){
+   stepEntity(player,6.1,dt,true);player.mouth+=dt*12;
+   ghosts.forEach(g=>ghostMove(g,dt));
+   if(powerTimer>0){powerTimer-=dt;if(powerTimer<=0)stopFrightSound()}
+   if(fruitTimer>0)fruitTimer-=dt;else if(!fruit&&Math.random()<.003){fruit={x:9,y:13};fruitTimer=5}
+   collide();if(dots<=0)nextLevel();draw();
+  }
+  raf=requestAnimationFrame(frame);
+ }catch(err){
+  running=false;cancelAnimationFrame(raf);
+  ui.overlay.style.display='flex';
+  ui.overlay.querySelector('.logo').textContent='ERRO NO JOGO';
+  ui.overlay.querySelector('.sub').textContent=(err&&err.message)?err.message:'Falha no loop';
+  document.getElementById('start').textContent='TENTAR NOVAMENTE';
+  console.error('PAC-MAN frame error:',err);
  }
- raf=requestAnimationFrame(frame);
 }
 function start(){
  audioCtx();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;ui.score.textContent=0;ui.lives.textContent='♥♥♥';maze.forEach((r,y)=>r.forEach((c,x)=>{if(c!=='#')maze[y][x]='.'}));maze[3][1]='o';maze[3][17]='o';maze[16][1]='o';maze[16][17]='o';
@@ -318,10 +328,24 @@ let sx=0,sy=0;
 canvas.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});
 canvas.addEventListener('pointerup',e=>{const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))>14)setDir(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'))});
 window.addEventListener('keydown',e=>{const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};if(map[e.key]){e.preventDefault();setDir(map[e.key])}if(e.key===' '){paused=!paused}});
-document.getElementById('start').addEventListener('click',()=>{
- if(screen.orientation?.lock)screen.orientation.lock('portrait').catch(()=>{});
- if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
- start();
+document.getElementById('start').addEventListener('click',e=>{
+ e.preventDefault();
+ try{start()}
+ catch(err){
+  running=false;cancelAnimationFrame(raf);
+  ui.overlay.style.display='flex';
+  ui.overlay.querySelector('.logo').textContent='ERRO AO INICIAR';
+  ui.overlay.querySelector('.sub').textContent=(err&&err.message)?err.message:'Falha inesperada';
+  document.getElementById('start').textContent='TENTAR NOVAMENTE';
+  console.error('PAC-MAN start error:',err);
+ }
+});
+window.addEventListener('error',e=>{
+ running=false;cancelAnimationFrame(raf);
+ ui.overlay.style.display='flex';
+ ui.overlay.querySelector('.logo').textContent='ERRO NO JOGO';
+ ui.overlay.querySelector('.sub').textContent=e.message||'Erro JavaScript';
+ console.error('PAC-MAN runtime error:',e.error||e.message);
 });
 
 
