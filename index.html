@@ -159,36 +159,27 @@ function sweep(from,to,duration,type='wsg',volume=.045){
  o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+duration+.02);
 }
 // Síntese WSG-inspired: ondas digitais e envelopes recriam o caráter do arcade de 1980.
-function startSound(){
- // Jingle curto de abertura, com quatro ataques bem definidos ("pa-ra-na-na").
-  const notes=[523.25,659.25,783.99,659.25,523.25,783.99,1046.5,783.99];
-  sequence(notes.map((n,i)=>[n,i===3||i===7?.19:.12,'wsg',.052, i===3||i===7?205:145]));
-}
-function eatSound(){
- munchToggle=!munchToggle;
- if(munchToggle)sweep(257,289,.067,'wsg',.035);
- else sweep(289,257,.067,'wsg',.035);
-}
-function deathSound(){
- const a=audioCtx();if(!a)return;
- const o=a.createOscillator(),lfo=a.createOscillator(),depth=a.createGain(),amp=a.createGain();
- o.setPeriodicWave(getWSGWave(a));o.frequency.setValueAtTime(800,a.currentTime);
- o.frequency.exponentialRampToValueAtTime(50,a.currentTime+1.6);
- lfo.type='triangle';lfo.frequency.setValueAtTime(8,a.currentTime);lfo.frequency.linearRampToValueAtTime(6,a.currentTime+1.6);
- depth.gain.setValueAtTime(10,a.currentTime);depth.gain.linearRampToValueAtTime(30,a.currentTime+1.6);
- lfo.connect(depth);depth.connect(o.frequency);
- amp.gain.setValueAtTime(.001,a.currentTime);amp.gain.linearRampToValueAtTime(.05,a.currentTime+.025);amp.gain.exponentialRampToValueAtTime(.001,a.currentTime+1.62);
- o.connect(amp);amp.connect(a.destination);o.start();lfo.start();o.stop(a.currentTime+1.63);lfo.stop(a.currentTime+1.63);
-}
-function powerSound(){sweep(180,620,.34,'wsg',.045);tone(120,.22,'sawtooth',.025)}
-function ghostSound(){sweep(180,1800,.4,'wsg',.05)}
-function fruitSound(){sweep(500,1000,.17,'wsg',.04);setTimeout(()=>sweep(800,1500,.19,'wsg',.035),115)}
+// Gravações preservadas do Pac-Man Atari 2600 (VGMPF); efeitos restantes recriados por síntese TIA.
+ const atariClips={
+  begin:new Audio('https://www.vgmpf.com/Wiki/images/8/82/01_-_Pac-Man_-_A26_-_Game_Start.ogg'),
+  power:new Audio('https://www.vgmpf.com/Wiki/images/b/b6/02_-_Pac-Man_-_A26_-_Power_Pellet.ogg'),
+  death:new Audio('https://www.vgmpf.com/Wiki/images/1/18/03_-_Pac-Man_-_A26_-_Death.ogg')
+ };
+ Object.values(atariClips).forEach(a=>{a.preload='auto';a.volume=.72});
+ function playAtariClip(name){if(!soundOn)return;const a=atariClips[name];if(!a)return;try{a.pause();a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+ function startSound(){playAtariClip('begin')}
+ function eatSound(){munchToggle=!munchToggle;tone(munchToggle?690:610,.055,'square',.026)}
+ function deathSound(){playAtariClip('death')}
+ function powerSound(){playAtariClip('power')}
+ function ghostSound(){tone(980,.07,'square',.045);setTimeout(()=>tone(740,.09,'square',.035),75)}
+ function fruitSound(){playAtariClip('power')}
 function stopSiren(){
  if(sirenOsc){try{sirenOsc.stop()}catch(e){}sirenOsc=null}
  if(sirenLfo){try{sirenLfo.stop()}catch(e){}sirenLfo=null}
  if(sirenGain){sirenGain.disconnect();sirenGain=null}
 }
-function startSiren(){return; /* Atari 2600 original does not use the arcade chase siren. */
+function startSiren(){return; // O Atari 2600 não usa a sirene contínua do arcade.
+return; /* Atari 2600 original does not use the arcade chase siren. */
  if(!audio||!running||powerTimer>0||sirenOsc)return;
  sirenOsc=audio.createOscillator();sirenLfo=audio.createOscillator();
  const depth=audio.createGain();sirenGain=audio.createGain();
@@ -204,7 +195,8 @@ function updateSiren(){
  sirenOsc.frequency.setTargetAtTime(310+progress*80,audio.currentTime,.12);
  sirenLfo.frequency.setTargetAtTime(.8+progress*.9,audio.currentTime,.12);
 }
-function startFrightSound(){stopSiren();return; /* No arcade-style continuous frightened-ghost tone in this Atari sound set. */
+function startFrightSound(){stopSiren();return; // Sem zumbido contínuo de fantasma do arcade.
+stopSiren();return; /* No arcade-style continuous frightened-ghost tone in this Atari sound set. */
  stopSiren();if(!audio)return;
  stopFrightSound();
  frightOsc=audio.createOscillator();frightLfo=audio.createOscillator();
