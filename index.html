@@ -55,7 +55,7 @@ button:active{background:var(--yellow);color:#000}
  <div id="hud">
   <div>SCORE <span id="score">0</span></div>
   <div class="brand">MR@ SYSTEMS</div>
-  <div>HI <span id="high">0</span>　<span id="lives">♥♥♥</span></div>
+  <div class="right"><span>HI <span id="high">0</span>　<span id="lives">♥♥♥</span></span><button id="donate">♥ DOAR R$ 1</button></div>
  </div>
  <div id="stage">
   <canvas id="game" width="456" height="504" aria-label="Jogo PAC-MAN"></canvas>
@@ -64,22 +64,17 @@ button:active{background:var(--yellow);color:#000}
     <div class="logo">PAC-MAN</div>
     <div class="sub">MR@ SYSTEMS · CLASSIC ARCADE</div>
     <button id="start">JOGAR</button>
-    <div style="font-size:11px;color:#aaa;margin-top:14px">Vire o iPhone para a horizontal<br>Use os botões ou deslize o dedo</div>
+    <div class="instructions">Use os controles em cruz ou deslize o dedo para mover.<br>Coma todas as bolinhas, pegue as vitaminas e fuja dos fantasmas.<br>♥ DOAR R$ 1 ajuda a manter o projeto.</div>
    </div>
   </div>
  </div>
  <div id="controls">
   <div class="dpad" id="dpad">
    <span></span><button class="ctrl" data-dir="up">▲</button><span></span>
-   <button class="ctrl" data-dir="left">◀</button><button class="ctrl" data-dir="down">▼</button><button class="ctrl" data-dir="right">▶</button>
-  </div>
-  <div id="actionButtons">
-   <button class="small" id="donate">♥ DOAR R$ 1</button>
-   <button class="small" id="sound">SOM: ON</button>
-   <button class="small" id="pause">PAUSAR</button>
+   <button class="ctrl" data-dir="left">◀</button><span></span><button class="ctrl" data-dir="right">▶</button>
+   <span></span><button class="ctrl" data-dir="down">▼</button><span></span>
   </div>
  </div>
- <div id="hint">DESLIZE NA TELA OU USE AS SETAS</div>
 </div>
 
 <div id="donationModal" role="dialog" aria-modal="true" aria-labelledby="donationTitle">
@@ -131,7 +126,7 @@ const ui={score:document.getElementById('score'),high:document.getElementById('h
 function audioCtx(){if(!audio){const A=window.AudioContext||window.webkitAudioContext;if(A)audio=new A()}if(audio&&audio.state==='suspended')audio.resume();return audio}
 function tone(freq=440,dur=.06,type='square',vol=.035){if(!soundOn)return;const a=audioCtx();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dur);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+dur)}
 function eatSound(){tone(520,.035,'square',.025)}
-function powerSound(){tone(220,.12);setTimeout(()=>tone(330,.12),100);setTimeout(()=>tone(440,.18),200)}
+function sequence(notes){let t=0;for(const n of notes){setTimeout(()=>tone(n[0],n[1],n[2]||'square',n[3]||.04),t);t+=n[4]??90}} function startSound(){sequence([[262,.09],[330,.09],[392,.09],[523,.22]])} function deathSound(){sequence([[392,.12],[349,.12],[330,.12],[262,.22],[196,.34,'sawtooth',.035,160]])} function powerSound(){sequence([[220,.10],[277,.10],[330,.10],[440,.2]])} function ghostSound(){sequence([[660,.07],[880,.07],[1047,.18]])}
 function resetBoard(){
  dots=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(maze[y][x]==='.'||maze[y][x]==='o')dots++}
  player={x:9,y:16,px:9,py:16,dir:'left',next:'left',move:0, mouth:0};
@@ -204,8 +199,8 @@ function ghostMove(g,dt){
 }
 function collide(){
  for(const g of ghosts){if(Math.abs(player.x-g.x)+Math.abs(player.y-g.y)<1){
-  if(powerTimer>0){addScore(200);g.x=g.home[0];g.y=g.home[1];g.dir='up';tone(700,.12)}
-  else{lives--;ui.lives.textContent='♥'.repeat(lives);tone(120,.35,'sawtooth',.05);if(lives<=0){endGame()}else{player.x=9;player.y=16;player.dir='left';player.next='left';powerTimer=0}return}
+  if(powerTimer>0){addScore(200);g.x=g.home[0];g.y=g.home[1];g.dir='up';ghostSound()}
+  else{lives--;ui.lives.textContent='♥'.repeat(lives);deathSound();if(lives<=0){endGame()}else{player.x=9;player.y=16;player.dir='left';player.next='left';powerTimer=0}return}
  }}
 }
 function endGame(){running=false;over=true;ui.overlay.style.display='flex';ui.overlay.querySelector('.logo').textContent='GAME OVER';ui.overlay.querySelector('.sub').textContent='PONTUAÇÃO: '+score;document.getElementById('start').textContent='JOGAR NOVAMENTE'}
@@ -241,8 +236,8 @@ document.getElementById('start').addEventListener('click',()=>{
  if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
  start();
 });
-document.getElementById('pause').addEventListener('click',()=>{if(running){paused=!paused;document.getElementById('pause').textContent=paused?'CONTINUAR':'PAUSAR'}});
-document.getElementById('sound').addEventListener('click',e=>{soundOn=!soundOn;e.currentTarget.textContent='SOM: '+(soundOn?'ON':'OFF');if(soundOn)tone(600,.08)});
+
+
 const donationModal=document.getElementById('donationModal');
 document.getElementById('donate').addEventListener('click',()=>donationModal.classList.add('show'));
 document.getElementById('closeDonation').addEventListener('click',()=>donationModal.classList.remove('show'));
