@@ -159,19 +159,34 @@ function sweep(from,to,duration,type='wsg',volume=.045){
  o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+duration+.02);
 }
 // Síntese WSG-inspired: ondas digitais e envelopes recriam o caráter do arcade de 1980.
-// Gravações preservadas do Pac-Man Atari 2600 (VGMPF); efeitos restantes recriados por síntese TIA.
- const atariClips={
-  begin:new Audio('https://www.vgmpf.com/Wiki/images/8/82/01_-_Pac-Man_-_A26_-_Game_Start.ogg'),
-  power:new Audio('https://www.vgmpf.com/Wiki/images/b/b6/02_-_Pac-Man_-_A26_-_Power_Pellet.ogg'),
-  death:new Audio('https://www.vgmpf.com/Wiki/images/1/18/03_-_Pac-Man_-_A26_-_Death.ogg')
+// Efeitos gravados da versão Atari 2600, fornecidos no pacote WAV pelo usuário.
+// Um MP3 sprite local evita dependência de servidores externos e mantém todos os seis sons.
+ const atariSprite=new Audio('audio/atari-sounds.mp3');
+ atariSprite.preload='auto';atariSprite.volume=.78;
+ const atariSegments={
+  begin:{start:0.00,duration:1.079},
+  pellet:{start:1.229,duration:0.171},
+  power:{start:1.550,duration:0.583},
+  blueghost:{start:2.283,duration:0.522},
+  ghosteaten:{start:2.955,duration:0.933},
+  death:{start:4.038,duration:2.131}
  };
- Object.values(atariClips).forEach(a=>{a.preload='auto';a.volume=.72});
- function playAtariClip(name){if(!soundOn)return;const a=atariClips[name];if(!a)return;try{a.pause();a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+ let atariStopTimer=0;
+ function playAtariClip(name){
+  if(!soundOn)return;
+  const clip=atariSegments[name];if(!clip)return;
+  try{
+   clearTimeout(atariStopTimer);atariSprite.pause();
+   atariSprite.currentTime=clip.start;
+   const p=atariSprite.play();if(p&&p.catch)p.catch(()=>{});
+   atariStopTimer=setTimeout(()=>atariSprite.pause(),(clip.duration+.08)*1000);
+  }catch(e){}
+ }
  function startSound(){playAtariClip('begin')}
- function eatSound(){munchToggle=!munchToggle;tone(munchToggle?690:610,.055,'square',.026)}
+ function eatSound(){playAtariClip('pellet')}
  function deathSound(){playAtariClip('death')}
  function powerSound(){playAtariClip('power')}
- function ghostSound(){tone(980,.07,'square',.045);setTimeout(()=>tone(740,.09,'square',.035),75)}
+ function ghostSound(){playAtariClip('ghosteaten')}
  function fruitSound(){playAtariClip('power')}
 function stopSiren(){
  if(sirenOsc){try{sirenOsc.stop()}catch(e){}sirenOsc=null}
@@ -195,7 +210,7 @@ function updateSiren(){
  sirenOsc.frequency.setTargetAtTime(310+progress*80,audio.currentTime,.12);
  sirenLfo.frequency.setTargetAtTime(.8+progress*.9,audio.currentTime,.12);
 }
-function startFrightSound(){stopSiren();return; // Sem zumbido contínuo de fantasma do arcade.
+function startFrightSound(){stopSiren();playAtariClip('blueghost');return; // Som gravado do fantasma vulnerável Atari 2600.
 stopSiren();return; /* No arcade-style continuous frightened-ghost tone in this Atari sound set. */
  stopSiren();if(!audio)return;
  stopFrightSound();
