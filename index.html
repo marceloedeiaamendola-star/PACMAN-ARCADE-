@@ -291,7 +291,7 @@ function collide(){
  }}
 }
 function endGame(){running=false;stopSiren();stopFrightSound();over=true;ui.overlay.style.display='flex';ui.overlay.querySelector('.logo').textContent='GAME OVER';ui.overlay.querySelector('.sub').textContent='PONTUAÇÃO: '+score;document.getElementById('start').textContent='JOGAR NOVAMENTE'}
-function nextLevel(){level++;resetBoard();tone(660,.15);setTimeout(()=>tone(880,.2),150)}
+function nextLevel(){level++;stopFrightSound();stopSiren();resetBoard();startSiren();tone(660,.15);setTimeout(()=>tone(880,.2),150)}
 function frame(ts){
  if(!running)return;const dt=Math.min((ts-last)/1000||0,.04);last=ts;
  if(!paused){
