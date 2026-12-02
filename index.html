@@ -128,6 +128,7 @@ const ui={score:document.getElementById('score'),high:document.getElementById('h
 function audioCtx(){if(!audio){const A=window.AudioContext||window.webkitAudioContext;if(A)audio=new A()}if(audio&&audio.state==='suspended')audio.resume();return audio}
  // Emulação aproximada do Atari 2600: pulsos secos, ruído e variações bruscas de tom (chip TIA).
  function tiaTone(freq,dur=.07,vol=.045,wave='square',slide=0){if(!soundOn)return;const a=audioCtx();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=wave;o.frequency.setValueAtTime(Math.max(35,freq),a.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(35,freq+slide),a.currentTime+dur);g.gain.setValueAtTime(.001,a.currentTime);g.gain.linearRampToValueAtTime(vol,a.currentTime+.006);g.gain.setValueAtTime(vol,a.currentTime+dur*.55);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dur);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+dur+.01)}
+ function tone(freq=440,dur=.06,type='square',vol=.035){tiaTone(freq,dur,vol,type==='sawtooth'?'sawtooth':'square')}
  function tiaNoise(dur=.11,vol=.035){if(!soundOn)return;const a=audioCtx();if(!a)return;const n=Math.max(1,Math.floor(a.sampleRate*dur)),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()>.5?1:-1)*(1-i/n);const src=a.createBufferSource(),g=a.createGain();src.buffer=b;g.gain.value=vol;src.connect(g);g.connect(a.destination);src.start()}
 let wsgWave=null;
 function getWSGWave(a){
@@ -186,7 +187,7 @@ function stopSiren(){
  if(sirenLfo){try{sirenLfo.stop()}catch(e){}sirenLfo=null}
  if(sirenGain){sirenGain.disconnect();sirenGain=null}
 }
-function startSiren(){
+function startSiren(){return; /* Atari 2600 original does not use the arcade chase siren. */
  if(!audio||!running||powerTimer>0||sirenOsc)return;
  sirenOsc=audio.createOscillator();sirenLfo=audio.createOscillator();
  const depth=audio.createGain();sirenGain=audio.createGain();
@@ -202,7 +203,7 @@ function updateSiren(){
  sirenOsc.frequency.setTargetAtTime(310+progress*80,audio.currentTime,.12);
  sirenLfo.frequency.setTargetAtTime(.8+progress*.9,audio.currentTime,.12);
 }
-function startFrightSound(){
+function startFrightSound(){stopSiren();return; /* No arcade-style continuous frightened-ghost tone in this Atari sound set. */
  stopSiren();if(!audio)return;
  stopFrightSound();
  frightOsc=audio.createOscillator();frightLfo=audio.createOscillator();
