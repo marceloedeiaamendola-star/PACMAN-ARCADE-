@@ -125,48 +125,86 @@ let sirenOsc=null,sirenGain=null,frightOsc=null,frightLfo=null,frightGain=null,m
 document.getElementById('high').textContent=high;
 const ui={score:document.getElementById('score'),high:document.getElementById('high'),lives:document.getElementById('lives'),overlay:document.getElementById('overlay')};
 function audioCtx(){if(!audio){const A=window.AudioContext||window.webkitAudioContext;if(A)audio=new A()}if(audio&&audio.state==='suspended')audio.resume();return audio}
-function tone(freq=440,dur=.06,type='square',vol=.035){if(!soundOn)return;const a=audioCtx();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dur);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+dur)}
-function sequence(notes){let t=0;for(const n of notes){setTimeout(()=>tone(n[0],n[1],n[2]||'square',n[3]||.04),t);t+=n[4]??115}}
-function sweep(from,to,duration,type='square',volume=.045){
+let wsgWave=null;
+function getWSGWave(a){
+ if(wsgWave)return wsgWave;
+ const real=new Float32Array(16),imag=new Float32Array(16);
+ imag[1]=1;imag[3]=.30;imag[5]=.13;imag[7]=.065;imag[9]=.035;
+ wsgWave=a.createPeriodicWave(real,imag,{disableNormalization:false});return wsgWave;
+}
+function tone(freq=440,dur=.06,type='wsg',vol=.035){
+ if(!soundOn)return;const a=audioCtx();if(!a)return;
+ const o=a.createOscillator(),g=a.createGain();
+ if(type==='wsg')o.setPeriodicWave(getWSGWave(a));else o.type=type;
+ o.frequency.value=freq;g.gain.setValueAtTime(vol,a.currentTime);
+ g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dur);
+ o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+dur);
+}
+function sequence(notes){let t=0;for(const n of notes){setTimeout(()=>tone(n[0],n[1],n[2]||'wsg',n[3]||.04),t);t+=n[4]??140}}
+function sweep(from,to,duration,type='wsg',volume=.045){
  const a=audioCtx();if(!a)return;
- const o=a.createOscillator(),g=a.createGain();o.type=type;
+ const o=a.createOscillator(),g=a.createGain();
+ if(type==='wsg')o.setPeriodicWave(getWSGWave(a));else o.type=type;
  o.frequency.setValueAtTime(Math.max(1,from),a.currentTime);
  o.frequency.exponentialRampToValueAtTime(Math.max(1,to),a.currentTime+duration);
- g.gain.setValueAtTime(.001,a.currentTime);g.gain.linearRampToValueAtTime(volume,a.currentTime+.025);
- g.gain.setValueAtTime(volume,a.currentTime+Math.max(.03,duration-.08));
+ g.gain.setValueAtTime(.001,a.currentTime);g.gain.linearRampToValueAtTime(volume,a.currentTime+.018);
+ g.gain.setValueAtTime(volume,a.currentTime+Math.max(.03,duration-.07));
  g.gain.exponentialRampToValueAtTime(.001,a.currentTime+duration);
  o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+duration+.02);
 }
-// Recriações sintetizadas em estilo de hardware arcade, sem samples extraídos.
-function startSound(){sequence([[523,.13],[659,.13],[784,.13],[1047,.24],[988,.13],[784,.13],[659,.13],[523,.22],[659,.13],[784,.13],[988,.13],[1047,.28]])}
+// Síntese WSG-inspired: ondas digitais e envelopes recriam o caráter do arcade de 1980.
+function startSound(){
+ const notes=[493.9,740.0,659.3,587.3,659.3,740.0,880.0,987.8,880.0,740.0,659.3,587.3,493.9,587.3,659.3,740.0,880.0,987.8,1174.7,987.8,880.0,740.0,659.3,740.0,880.0,987.8,1174.7,1318.5,1174.7,987.8];
+ sequence(notes.map((n,i)=>[n,i%5===4?.20:.105,'wsg',.035,140]));
+}
 let munchToggle=false;
-function eatSound(){munchToggle=!munchToggle;tone(munchToggle?392:330,.055,'square',.022)}
-function deathSound(){sweep(1050,115,1.15,'sawtooth',.055);sequence([[520,.12,'square',.025,130],[390,.14,'square',.023,160],[260,.22,'square',.02]])}
-function powerSound(){sweep(190,920,.32,'square',.05);sequence([[440,.10],[370,.10],[440,.10],[554,.17]])}
-function ghostSound(){sweep(420,1550,.18,'square',.055);setTimeout(()=>sweep(720,1900,.16,'square',.05),115);setTimeout(()=>sweep(1050,2350,.2,'square',.045),225)}
-function fruitSound(){sweep(520,1450,.24,'square',.045);tone(1760,.09,'square',.035)}
+function eatSound(){
+ munchToggle=!munchToggle;
+ if(munchToggle)sweep(257,289,.067,'wsg',.035);
+ else sweep(289,257,.067,'wsg',.035);
+}
+function deathSound(){
+ const a=audioCtx();if(!a)return;
+ const o=a.createOscillator(),lfo=a.createOscillator(),depth=a.createGain(),amp=a.createGain();
+ o.setPeriodicWave(getWSGWave(a));o.frequency.setValueAtTime(800,a.currentTime);
+ o.frequency.exponentialRampToValueAtTime(50,a.currentTime+1.6);
+ lfo.type='triangle';lfo.frequency.setValueAtTime(8,a.currentTime);lfo.frequency.linearRampToValueAtTime(6,a.currentTime+1.6);
+ depth.gain.setValueAtTime(10,a.currentTime);depth.gain.linearRampToValueAtTime(30,a.currentTime+1.6);
+ lfo.connect(depth);depth.connect(o.frequency);
+ amp.gain.setValueAtTime(.001,a.currentTime);amp.gain.linearRampToValueAtTime(.05,a.currentTime+.025);amp.gain.exponentialRampToValueAtTime(.001,a.currentTime+1.62);
+ o.connect(amp);amp.connect(a.destination);o.start();lfo.start();o.stop(a.currentTime+1.63);lfo.stop(a.currentTime+1.63);
+}
+function powerSound(){sweep(180,620,.34,'wsg',.045);tone(120,.22,'sawtooth',.025)}
+function ghostSound(){sweep(180,1800,.4,'wsg',.05)}
+function fruitSound(){sweep(500,1000,.17,'wsg',.04);setTimeout(()=>sweep(800,1500,.19,'wsg',.035),115)}
 function stopSiren(){
  if(sirenOsc){try{sirenOsc.stop()}catch(e){}sirenOsc=null}
+ if(sirenLfo){try{sirenLfo.stop()}catch(e){}sirenLfo=null}
  if(sirenGain){sirenGain.disconnect();sirenGain=null}
 }
 function startSiren(){
  if(!audio||!running||powerTimer>0||sirenOsc)return;
- sirenOsc=audio.createOscillator();sirenGain=audio.createGain();
- sirenOsc.type='square';sirenOsc.frequency.value=72;sirenGain.gain.value=.009;
- sirenOsc.connect(sirenGain);sirenGain.connect(audio.destination);sirenOsc.start();updateSiren();
+ sirenOsc=audio.createOscillator();sirenLfo=audio.createOscillator();
+ const depth=audio.createGain();sirenGain=audio.createGain();
+ sirenOsc.type='triangle';sirenOsc.frequency.value=310;
+ sirenLfo.type='triangle';sirenLfo.frequency.value=.8;depth.gain.value=60;
+ sirenLfo.connect(depth);depth.connect(sirenOsc.frequency);
+ sirenGain.gain.value=.012;sirenOsc.connect(sirenGain);sirenGain.connect(audio.destination);
+ sirenOsc.start();sirenLfo.start();updateSiren();
 }
 function updateSiren(){
- if(!audio||!sirenOsc)return;
+ if(!audio||!sirenOsc||!sirenLfo)return;
  const progress=Math.min(1,dotsEaten/220);
- sirenOsc.frequency.setTargetAtTime(72+progress*66,audio.currentTime,.12);
+ sirenOsc.frequency.setTargetAtTime(310+progress*80,audio.currentTime,.12);
+ sirenLfo.frequency.setTargetAtTime(.8+progress*.9,audio.currentTime,.12);
 }
 function startFrightSound(){
  stopSiren();if(!audio)return;
  stopFrightSound();
  frightOsc=audio.createOscillator();frightLfo=audio.createOscillator();
  const depth=audio.createGain();frightGain=audio.createGain();
- frightOsc.type='square';frightOsc.frequency.value=175;frightLfo.type='triangle';frightLfo.frequency.value=6.5;
- depth.gain.value=48;frightGain.gain.value=.014;
+ frightOsc.type='sawtooth';frightOsc.frequency.value=120;frightLfo.type='sine';frightLfo.frequency.value=7.5;
+ depth.gain.value=20;frightGain.gain.value=.014;
  frightLfo.connect(depth);depth.connect(frightOsc.frequency);frightOsc.connect(frightGain);frightGain.connect(audio.destination);
  frightOsc.start();frightLfo.start();
 }
