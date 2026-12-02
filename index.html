@@ -159,31 +159,56 @@ function sweep(from,to,duration,type='wsg',volume=.045){
  o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+duration+.02);
 }
 // Síntese WSG-inspired: ondas digitais e envelopes recriam o caráter do arcade de 1980.
-// Sons individuais extraídos diretamente dos seis WAVs enviados pelo usuário.
-// Arquivos separados evitam erros de posicionamento/seek de um único MP3 em dispositivos iOS.
- const atariClips={
-  begin:new Audio('audio/begin.mp3?v=2'),
-  blueghost:new Audio('audio/blueghost.mp3?v=2'),
-  death:new Audio('audio/die.mp3?v=2'),
-  ghosteaten:new Audio('audio/ghosteaten.mp3?v=2'),
-  pellet:new Audio('audio/pellet.mp3?v=2'),
-  power:new Audio('audio/power.mp3?v=2')
+// Áudios Atari 2600 carregados como AudioBuffer para reprodução confiável no Safari/iOS.
+ const atariClipUrls={
+  begin:'audio/begin.mp3?v=3',
+  blueghost:'audio/blueghost.mp3?v=3',
+  death:'audio/die.mp3?v=3',
+  ghosteaten:'audio/ghosteaten.mp3?v=3',
+  pellet:'audio/pellet.mp3?v=3',
+  power:'audio/power.mp3?v=3'
  };
- Object.values(atariClips).forEach(a=>{a.preload='auto';a.volume=.78});
- function playAtariClip(name,loop=false){
-  if(!soundOn)return;
-  const a=atariClips[name];if(!a)return;
-  try{
-   a.pause();
-   a.loop=loop;
-   a.currentTime=0;
-   const p=a.play();
-   if(p&&p.catch)p.catch(()=>{});
-  }catch(e){}
+ const atariClipBuffers=Object.create(null);
+ const atariClipPromises=Object.create(null);
+ const atariClipSources=Object.create(null);
+ const atariClipTokens=Object.create(null);
+ function loadAtariClip(name){
+  if(atariClipBuffers[name])return Promise.resolve(atariClipBuffers[name]);
+  if(atariClipPromises[name])return atariClipPromises[name];
+  const context=audioCtx(),url=atariClipUrls[name];
+  if(!context||!url)return Promise.reject(new Error('Áudio indisponível: '+name));
+  atariClipPromises[name]=fetch(url,{cache:'force-cache'})
+   .then(response=>{if(!response.ok)throw new Error('Falha ao carregar '+name+': '+response.status);return response.arrayBuffer()})
+   .then(data=>context.decodeAudioData(data))
+   .then(buffer=>{atariClipBuffers[name]=buffer;return buffer})
+   .catch(error=>{delete atariClipPromises[name];console.warn('PAC-MAN audio:',name,error);throw error});
+  return atariClipPromises[name];
+ }
+ function preloadAtariClips(){
+  Object.keys(atariClipUrls).forEach(name=>loadAtariClip(name).catch(()=>{}));
  }
  function stopAtariClip(name){
-  const a=atariClips[name];if(!a)return;
-  try{a.pause();a.loop=false;a.currentTime=0}catch(e){}
+  atariClipTokens[name]=(atariClipTokens[name]||0)+1;
+  const source=atariClipSources[name];
+  if(source){source.onended=null;try{source.stop()}catch(e){};delete atariClipSources[name]}
+ }
+ function playAtariClip(name,loop=false){
+  if(!soundOn)return;
+  const context=audioCtx();
+  if(!context)return;
+  const token=(atariClipTokens[name]||0)+1;
+  atariClipTokens[name]=token;
+  loadAtariClip(name).then(buffer=>{
+   if(!soundOn||!audio||token!==atariClipTokens[name])return;
+   const previous=atariClipSources[name];
+   if(previous){previous.onended=null;try{previous.stop()}catch(e){}}
+   const source=context.createBufferSource(),gain=context.createGain();
+   source.buffer=buffer;source.loop=loop;gain.gain.value=.78;
+   source.connect(gain);gain.connect(context.destination);
+   atariClipSources[name]=source;
+   source.onended=()=>{if(atariClipSources[name]===source)delete atariClipSources[name]};
+   source.start(0);
+  }).catch(()=>{});
  }
  function startSound(){playAtariClip('begin')}
  function eatSound(){playAtariClip('pellet')}
@@ -317,7 +342,7 @@ function frame(ts){
  }
 }
 function start(){
- audioCtx();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;ui.score.textContent=0;ui.lives.textContent='♥♥♥';maze.forEach((r,y)=>r.forEach((c,x)=>{if(c!=='#')maze[y][x]='.'}));maze[3][1]='o';maze[3][17]='o';maze[16][1]='o';maze[16][17]='o';
+ audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;ui.score.textContent=0;ui.lives.textContent='♥♥♥';maze.forEach((r,y)=>r.forEach((c,x)=>{if(c!=='#')maze[y][x]='.'}));maze[3][1]='o';maze[3][17]='o';maze[16][1]='o';maze[16][17]='o';
  // clear ghost house and player spawn
  for(let x=7;x<=11;x++)maze[10][x]=' ';
  maze[16][9]=' ';resetBoard();running=true;paused=false;over=false;ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
