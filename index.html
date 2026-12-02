@@ -32,9 +32,9 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 .instructions{font-size:clamp(11px,2.8vw,14px);line-height:1.6;color:#ddd;margin:15px auto 0;max-width:310px}
 button{border:2px solid var(--yellow);background:#050505;color:var(--yellow);font-weight:900;letter-spacing:1.5px;padding:12px 24px;font-size:15px;border-radius:6px}
 button:active{background:var(--yellow);color:#000}
-#controls{width:100%;height:116px;flex:0 0 116px;display:flex;justify-content:center;align-items:center;padding:4px 0 max(6px,env(safe-area-inset-bottom))}
-.dpad{display:grid;grid-template-columns:repeat(3,clamp(72px,21vw,90px));grid-template-rows:repeat(3,clamp(31px,9vw,38px));gap:3px;justify-items:stretch;align-items:stretch}
-.ctrl{border:1px solid #777;border-radius:9px;background:linear-gradient(#333,#111);color:#fff;font-size:clamp(20px,6vw,27px);padding:0;touch-action:none;box-shadow:0 2px 4px #000}
+ #controls{width:100%;height:160px;flex:0 0 160px;display:flex;justify-content:center;align-items:center;padding:4px 0 max(6px,env(safe-area-inset-bottom))}
+ .dpad{display:grid;grid-template-columns:repeat(3,clamp(96px,25vw,112px));grid-template-rows:repeat(3,clamp(46px,12vw,54px));gap:4px;justify-items:stretch;align-items:stretch}
+ .ctrl{border:1px solid #777;border-radius:12px;background:linear-gradient(#333,#111);color:#fff;font-size:clamp(20px,6vw,27px);padding:0;touch-action:none;box-shadow:0 2px 4px #000}
 .ctrl:active,.ctrl.active{background:#ffe500;color:#000;border-color:#ffe500}
 #donationModal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.88);padding:18px}
 #donationModal.show{display:flex}
@@ -45,11 +45,11 @@ button:active{background:var(--yellow);color:#000}
 #donationCard .pix-value{color:#ffe500;font-size:18px;font-weight:900;margin:8px}
 #closeDonation{width:100%;margin-top:10px;background:#164dff;color:#fff;border:0;border-radius:7px;padding:12px;font-size:13px}
 @media (orientation:landscape){
- #app{display:grid;grid-template-columns:minmax(0,1fr) 126px;grid-template-rows:48px minmax(0,1fr);align-items:stretch}
+  #app{display:grid;grid-template-columns:minmax(0,1fr) 174px;grid-template-rows:48px minmax(0,1fr);align-items:stretch}
  #hud{grid-column:1/-1;grid-row:1;height:48px;flex:none;top:0}
  #stage{grid-column:1;grid-row:2;width:auto;height:100%;max-height:100%;min-width:0;aspect-ratio:28/31;justify-self:center;align-self:center}
- #controls{grid-column:2;grid-row:2;width:126px;height:100%;flex:none;padding:0;align-self:center}
- .dpad{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,42px);gap:3px}
+  #controls{grid-column:2;grid-row:2;width:174px;height:100%;flex:none;padding:0;align-self:center}
+  .dpad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,54px);gap:4px}
  .ctrl{font-size:22px}
 }
 </style>
@@ -331,7 +331,7 @@ function stepEntity(e,speed,dt,isPlayer=false){
 }
 function ghostMove(g,dt){
  // Fantasmas começam a 10% da velocidade arcade de referência e ganham 2% por fase.
-  const ghostSpeed=0.4095*(1+(level-1)*0.02)*(powerTimer>0?0.80:1);
+  const ghostSpeed=0.53235*(1+(level-1)*0.02)*(powerTimer>0?0.80:1);
  g.move+=dt*ghostSpeed;
  while(g.move>=1){g.move-=1;
   const options=Object.keys(dirs).filter(d=>canMove(g.x,g.y,d)&&d!==({up:'down',down:'up',left:'right',right:'left'}[g.dir]));
@@ -360,7 +360,7 @@ function frame(ts){
  try{
   const dt=Math.min((ts-last)/1000||0,.04);last=ts;
   if(!paused){
-   stepEntity(player,5.551*(powerTimer>0?1.5:1),dt,true);player.mouth+=dt*12;
+   stepEntity(player,7.2163*(powerTimer>0?1.5:1),dt,true);player.mouth+=dt*12;
    ghosts.forEach(g=>ghostMove(g,dt));
    if(powerTimer>0){powerTimer-=dt;if(powerTimer<=0)stopFrightSound()}
    if(fruitTimer>0)fruitTimer-=dt;else if(!fruit&&Math.random()<.003){fruit={x:13,y:22};fruitTimer=5}
