@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PAC-MAN MR@">
+<title>PAC-MAN — MR@ Systems</title>
+<style>
+:root{color-scheme:dark;--yellow:#ffe500;--blue:#164dff}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;touch-action:none}
+body{display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#app{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#hud{width:min(100vw,150vh);display:flex;justify-content:space-between;align-items:center;padding:3px 12px;font-weight:700;letter-spacing:1px;font-size:clamp(11px,2.2vw,17px);color:#fff}
+#hud .brand{color:#ffe500;font-size:clamp(10px,1.8vw,14px);letter-spacing:1.5px}
+#stage{position:relative;width:min(100vw,150vh);height:auto;aspect-ratio:19/21;max-height:calc(100dvh - 90px);display:flex;align-items:center;justify-content:center}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.78);text-align:center;padding:18px}
+.panel{max-width:440px}
+.logo{font-size:clamp(30px,7vw,58px);font-weight:900;letter-spacing:3px;color:var(--yellow);text-shadow:3px 3px 0 #d08b00,0 0 18px #ffec00}
+.sub{color:#fff;font-size:clamp(11px,2.2vw,15px);letter-spacing:2px;margin:10px 0 22px}
+button{border:2px solid var(--yellow);background:#050505;color:var(--yellow);font-weight:900;letter-spacing:2px;padding:12px 24px;font-size:15px;border-radius:4px}
+button:active{background:var(--yellow);color:#000}
+#controls{width:min(100vw,150vh);display:flex;justify-content:space-between;align-items:center;padding:0 18px 4px;max-height:88px}
+.dpad{display:grid;grid-template-columns:repeat(3,clamp(38px,7vw,58px));grid-template-rows:repeat(2,clamp(30px,5.5vw,44px));gap:4px}
+.ctrl{border:1px solid #777;border-radius:8px;background:linear-gradient(#333,#111);color:#fff;font-size:clamp(18px,3vw,25px);padding:0;touch-action:none}
+.ctrl:active,.ctrl.active{background:#ffe500;color:#000;border-color:#ffe500}
+#actionButtons{display:flex;gap:8px;align-items:center}
+.small{font-size:10px;padding:9px 10px;border-color:#666;color:#ddd;letter-spacing:1px}
+#hint{font-size:10px;color:#777;letter-spacing:1px;text-align:center}
+@media (orientation:landscape){
+ #app{gap:2px}
+ #hud{width:min(100vw,175vh);padding:1px 16px}
+ #stage{width:auto;height:min(82dvh,calc(100vw * 21 / 38));max-height:82dvh;aspect-ratio:19/21}
+ #controls{position:absolute;left:0;right:0;bottom:2px;width:100%;height:72px;padding:0 12px;pointer-events:none}
+ #controls>*{pointer-events:auto}
+ #dpad{margin-right:auto}
+ #actionButtons{margin-left:auto}
+ #hint{display:none}
+}
+@media (orientation:portrait){
+ #stage{max-height:calc(100dvh - 150px)}
+ #controls{max-height:100px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="hud">
+  <div>SCORE <span id="score">0</span></div>
+  <div class="brand">MR@ SYSTEMS</div>
+  <div>HI <span id="high">0</span>　<span id="lives">♥♥♥</span></div>
+ </div>
+ <div id="stage">
+  <canvas id="game" width="456" height="504" aria-label="Jogo PAC-MAN"></canvas>
+  <div id="overlay">
+   <div class="panel">
+    <div class="logo">PAC-MAN</div>
+    <div class="sub">MR@ SYSTEMS · CLASSIC ARCADE</div>
+    <button id="start">JOGAR</button>
+    <div style="font-size:11px;color:#aaa;margin-top:14px">Vire o iPhone para a horizontal<br>Use os botões ou deslize o dedo</div>
+   </div>
+  </div>
+ </div>
+ <div id="controls">
+  <div class="dpad" id="dpad">
+   <span></span><button class="ctrl" data-dir="up">▲</button><span></span>
+   <button class="ctrl" data-dir="left">◀</button><button class="ctrl" data-dir="down">▼</button><button class="ctrl" data-dir="right">▶</button>
+  </div>
+  <div id="actionButtons">
+   <button class="small" id="donate">♥ DOAR</button>
+   <button class="small" id="sound">SOM: ON</button>
+   <button class="small" id="pause">PAUSAR</button>
+  </div>
+ </div>
+ <div id="hint">DESLIZE NA TELA OU USE AS SETAS</div>
+</div>
+<script>
+(()=>{
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const W=19,H=21,T=24;
+const raw=[
+"###################",
+"#........#........#",
+"#.##.###.#.###.##..#",
+"#o##.###.#.###.##o.#",
+"#..................#",
+"#.##.#.#######.#.##.#",
+"#....#...#...#.#....#",
+"####.### # ###.#####".replaceAll(" ",""),
+"   #.#       #.#   ".replaceAll(" ","."),
+"####.# ## ## #.#####",
+"     . #GGG# .     ",
+"####.# ##### #.#####",
+"   #.#       #.#   ".replaceAll(" ","."),
+"####.# ##### #.#####",
+"#........#........#",
+"#.##.###.#.###.##..#",
+"#o.#.....P.....#.o.#",
+"##.#.#.#######.#.#.##",
+"#....#...#...#.#....#",
+"#.######.#.######.#.#",
+"###################"
+];
+// Normalize rows to 19 cells, keeping maze symmetrical and playable.
+const maze=raw.map(r=>(r.length< W ? r.padEnd(W,'.') : r.slice(0,W)).split(''));
+const dirs={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
+let score=0,high=+(localStorage.getItem('pacmanMRHigh')||0),lives=3,level=1,running=false,paused=false,over=false;
+let player,ghosts,dots=0,powerTimer=0,last=0,raf=0,soundOn=true,audio=null,fruitTimer=0,fruit=null;
+document.getElementById('high').textContent=high;
+const ui={score:document.getElementById('score'),high:document.getElementById('high'),lives:document.getElementById('lives'),overlay:document.getElementById('overlay')};
+function audioCtx(){if(!audio){const A=window.AudioContext||window.webkitAudioContext;if(A)audio=new A()}if(audio&&audio.state==='suspended')audio.resume();return audio}
+function tone(freq=440,dur=.06,type='square',vol=.035){if(!soundOn)return;const a=audioCtx();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dur);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+dur)}
+function eatSound(){tone(520,.035,'square',.025)}
+function powerSound(){tone(220,.12);setTimeout(()=>tone(330,.12),100);setTimeout(()=>tone(440,.18),200)}
+function resetBoard(){
+ dots=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(maze[y][x]==='.'||maze[y][x]==='o')dots++}
+ player={x:9,y:16,px:9,py:16,dir:'left',next:'left',move:0, mouth:0};
+ ghosts=[
+  {x:8,y:10,px:8,py:10,dir:'left',color:'#ff3434',name:'Blinky',home:[8,10],move:0},
+  {x:9,y:10,px:9,py:10,dir:'up',color:'#ff9de5',name:'Pinky',home:[9,10],move:0},
+  {x:10,y:10,px:10,py:10,dir:'right',color:'#00e5ff',name:'Inky',home:[10,10],move:0},
+  {x:11,y:10,px:11,py:10,dir:'up',color:'#ff9b22',name:'Clyde',home:[11,10],move:0}
+ ];
+ powerTimer=0;fruit=null;fruitTimer=0;
+}
+function wall(x,y){if(y<0||y>=H||x<0||x>=W)return true;return maze[y][x]==='#'}
+function canMove(x,y,d){const v=dirs[d];return !wall(x+v.x,y+v.y)}
+function addScore(n){score+=n;ui.score.textContent=score;if(score>high){high=score;ui.high.textContent=high;localStorage.setItem('pacmanMRHigh',high)}}
+function drawMaze(){
+ ctx.fillStyle='#000';ctx.fillRect(0,0,W*T,H*T);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const c=maze[y][x],cx=x*T,cy=y*T;
+  if(c==='#'){ctx.fillStyle='#071044';ctx.fillRect(cx,cy,T,T);ctx.strokeStyle='#246bff';ctx.lineWidth=1.8;ctx.strokeRect(cx+2,cy+2,T-4,T-4)}
+  else if(c==='.'||c==='o'){ctx.fillStyle='#ffe8b0';ctx.beginPath();ctx.arc(cx+T/2,cy+T/2,c==='o'?5:2,0,Math.PI*2);ctx.fill()}
+ }
+}
+function drawPac(x,y,dir,mouth){
+ const cx=(x+.5)*T,cy=(y+.5)*T,angle={right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2}[dir]||0;
+ const a=.18+Math.abs(Math.sin(mouth))* .34;
+ ctx.fillStyle='#ffe500';ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,10,angle+a,angle+Math.PI*2-a);ctx.closePath();ctx.fill();
+}
+function drawGhost(g){
+ const x=(g.x+.5)*T,y=(g.y+.5)*T,fright=powerTimer>0;
+ const color=fright?(powerTimer<2&&Math.floor(performance.now()/180)%2?'#fff':'#1745d8'):g.color;
+ ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y-1,10,Math.PI,0);ctx.lineTo(x+10,y+9);
+ for(let i=0;i<3;i++){ctx.lineTo(x+10-i*7,y+5+(i%2?4:0))}
+ ctx.lineTo(x-10,y+9);ctx.closePath();ctx.fill();
+ if(!fright){ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x-4,y-1,3,4,0,0,Math.PI*2);ctx.ellipse(x+4,y-1,3,4,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(x-3,y,1.5,0,7);ctx.arc(x+5,y,1.5,0,7);ctx.fill()}
+ else{ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-5,y+2);ctx.lineTo(x-2,y+5);ctx.lineTo(x+1,y+2);ctx.lineTo(x+4,y+5);ctx.lineTo(x+7,y+2);ctx.stroke()}
+}
+function draw(){
+ drawMaze();
+ if(fruit){ctx.fillStyle='#ff3030';ctx.beginPath();ctx.arc((fruit.x+.5)*T,(fruit.y+.5)*T,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#3dff5b';ctx.fillRect((fruit.x+.5)*T,(fruit.y+.5)*T-10,3,5)}
+ ghosts.forEach(drawGhost);drawPac(player.x,player.y,player.dir,player.mouth);
+}
+function stepEntity(e,speed,dt,isPlayer=false){
+ e.move+=dt*speed;
+ while(e.move>=1){
+  e.move-=1;
+  if(isPlayer){if(canMove(e.x,e.y,e.next))e.dir=e.next}
+  if(canMove(e.x,e.y,e.dir)){const v=dirs[e.dir];e.x+=v.x;e.y+=v.y}
+  if(isPlayer){
+   const c=maze[e.y]?.[e.x];
+   if(c==='.'||c==='o'){maze[e.y][e.x]=' ';addScore(c==='o'?50:10);if(c==='o'){powerTimer=7;powerSound()}else eatSound();dots--}
+   if(fruit&&e.x===fruit.x&&e.y===fruit.y){addScore(100);fruit=null;tone(880,.12)}
+  }
+ }
+}
+function ghostMove(g,dt){
+ g.move+=dt*(powerTimer>0?2.5:3.15+level*.12);
+ while(g.move>=1){g.move-=1;
+  const options=Object.keys(dirs).filter(d=>canMove(g.x,g.y,d)&&d!==({up:'down',down:'up',left:'right',right:'left'}[g.dir]));
+  if(!options.length&&canMove(g.x,g.y,g.dir))options.push(g.dir);
+  if(options.length){
+   let chosen;
+   if(powerTimer>0)chosen=options[Math.floor(Math.random()*options.length)];
+   else{const target= g.name==='Blinky'?[player.x,player.y]:g.name==='Pinky'?[player.x+dirs[player.dir].x*3,player.y+dirs[player.dir].y*3]:g.name==='Inky'?[player.x,player.y]:[1,19];
+    options.sort((a,b)=>{const va=dirs[a],vb=dirs[b];return Math.hypot(g.x+va.x-target[0],g.y+va.y-target[1])-Math.hypot(g.x+vb.x-target[0],g.y+vb.y-target[1])});
+    chosen=Math.random()<.78?options[0]:options[Math.floor(Math.random()*options.length)]
+   }
+   g.dir=chosen;const v=dirs[chosen];g.x+=v.x;g.y+=v.y;
+  }else if(canMove(g.x,g.y,g.dir)){const v=dirs[g.dir];g.x+=v.x;g.y+=v.y}
+ }
+}
+function collide(){
+ for(const g of ghosts){if(Math.abs(player.x-g.x)+Math.abs(player.y-g.y)<1){
+  if(powerTimer>0){addScore(200);g.x=g.home[0];g.y=g.home[1];g.dir='up';tone(700,.12)}
+  else{lives--;ui.lives.textContent='♥'.repeat(lives);tone(120,.35,'sawtooth',.05);if(lives<=0){endGame()}else{player.x=9;player.y=16;player.dir='left';player.next='left';powerTimer=0}return}
+ }}
+}
+function endGame(){running=false;over=true;ui.overlay.style.display='flex';ui.overlay.querySelector('.logo').textContent='GAME OVER';ui.overlay.querySelector('.sub').textContent='PONTUAÇÃO: '+score;document.getElementById('start').textContent='JOGAR NOVAMENTE'}
+function nextLevel(){level++;resetBoard();tone(660,.15);setTimeout(()=>tone(880,.2),150)}
+function frame(ts){
+ if(!running)return;const dt=Math.min((ts-last)/1000||0,.04);last=ts;
+ if(!paused){
+  stepEntity(player,6.1,dt,true);player.mouth+=dt*12;
+  ghosts.forEach(g=>ghostMove(g,dt));
+  if(powerTimer>0)powerTimer-=dt;
+  if(fruitTimer>0)fruitTimer-=dt;else if(!fruit&&Math.random()<.003){fruit={x:9,y:13};fruitTimer=5}
+  collide();if(dots<=0)nextLevel();draw();
+ }
+ raf=requestAnimationFrame(frame);
+}
+function start(){
+ audioCtx();score=0;lives=3;level=1;ui.score.textContent=0;ui.lives.textContent='♥♥♥';maze.forEach((r,y)=>r.forEach((c,x)=>{if(c!=='#')maze[y][x]='.'}));maze[3][1]='o';maze[3][17]='o';maze[16][1]='o';maze[16][17]='o';
+ // clear ghost house and player spawn
+ for(let x=7;x<=11;x++)maze[10][x]=' ';
+ maze[16][9]=' ';resetBoard();running=true;paused=false;over=false;ui.overlay.style.display='none';document.getElementById('pause').textContent='PAUSAR';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
+}
+function setDir(d){if(player)player.next=d}
+document.querySelectorAll('[data-dir]').forEach(b=>{
+ const d=b.dataset.dir;b.addEventListener('pointerdown',e=>{e.preventDefault();setDir(d);b.classList.add('active')});
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>b.classList.remove('active')));
+});
+let sx=0,sy=0;
+canvas.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});
+canvas.addEventListener('pointerup',e=>{const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))>14)setDir(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'))});
+window.addEventListener('keydown',e=>{const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};if(map[e.key]){e.preventDefault();setDir(map[e.key])}if(e.key===' '){paused=!paused}});
+document.getElementById('start').addEventListener('click',()=>{
+ if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});
+ if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
+ start();
+});
+document.getElementById('pause').addEventListener('click',()=>{if(running){paused=!paused;document.getElementById('pause').textContent=paused?'CONTINUAR':'PAUSAR'}});
+document.getElementById('sound').addEventListener('click',e=>{soundOn=!soundOn;e.currentTarget.textContent='SOM: '+(soundOn?'ON':'OFF');if(soundOn)tone(600,.08)});
+document.getElementById('donate').addEventListener('click',()=>{alert('Obrigado por apoiar o PAC-MAN MR@ Systems!\n\nA doação via Pix ainda precisa ser configurada. Informe a chave Pix ou o link de pagamento para ativarmos este botão.');});
+drawMaze();drawPac(9,16,'left',.6);
+})();
+</script>
+</body>
+</html>
