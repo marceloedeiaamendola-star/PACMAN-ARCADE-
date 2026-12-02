@@ -270,7 +270,7 @@ function start(){
  audioCtx();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;ui.score.textContent=0;ui.lives.textContent='♥♥♥';maze.forEach((r,y)=>r.forEach((c,x)=>{if(c!=='#')maze[y][x]='.'}));maze[3][1]='o';maze[3][17]='o';maze[16][1]='o';maze[16][17]='o';
  // clear ghost house and player spawn
  for(let x=7;x<=11;x++)maze[10][x]=' ';
- maze[16][9]=' ';resetBoard();running=true;paused=false;over=false;ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
+ maze[16][9]=' ';resetBoard();running=true;paused=false;over=false;ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},1900);
 }
 function setDir(d){if(player)player.next=d}
 document.querySelectorAll('[data-dir]').forEach(b=>{
