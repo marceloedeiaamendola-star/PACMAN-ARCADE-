@@ -134,7 +134,7 @@ const raw=[
 // Classic 28x31 arcade-style board: spaces are open corridors; all corridors receive pellets at game start.
 const maze=raw.map((r,y)=>{const row=(r.length<W?r.padEnd(W,'#'):r.slice(0,W)).split('');if(y===0||y===H-1)row.fill('#');return row;});
 function repairMazeConnectivity(){
- const start={x:13,y:23},key=(x,y)=>y*W+x,inside=(x,y)=>x>0&&x<W-1&&y>0&&y<H-1;
+ const start={x:13,y:26},key=(x,y)=>y*W+x,inside=(x,y)=>x>0&&x<W-1&&y>0&&y<H-1;
  const flood=()=>{const seen=new Set([key(start.x,start.y)]),q=[[start.x,start.y]];for(let i=0;i<q.length;i++){const [x,y]=q[i];for(const d of Object.values(dirs)){const nx=x+d.x,ny=y+d.y,k=key(nx,ny);if(inside(nx,ny)&&maze[ny][nx]!=='#'&&!seen.has(k)){seen.add(k);q.push([nx,ny])}}}return seen};
  let reachable=flood();
  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(maze[y][x]!== '#'&&!reachable.has(key(x,y))){
@@ -266,7 +266,7 @@ function startFrightSound(){stopSiren();playAtariClip('blueghost',true)}
 function stopFrightSound(){stopAtariClip('blueghost');stopSiren()}
 function resetBoard(){
  dots=0;dotsEaten=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(maze[y][x]==='.'||maze[y][x]==='o')dots++}
- player={x:13,y:23,px:13,py:23,dir:'left',next:'left',move:0, mouth:0};
+ player={x:13,y:26,px:13,py:23,dir:'left',next:'left',move:0, mouth:0};
  ghosts=[
   {x:12,y:14,px:12,py:14,dir:'left',color:'#ff3434',name:'Blinky',home:[12,14],move:0},
   {x:13,y:14,px:13,py:14,dir:'up',color:'#ff9de5',name:'Pinky',home:[13,14],move:0},
@@ -350,7 +350,7 @@ function ghostMove(g,dt){
 function collide(){
  for(const g of ghosts){if(Math.abs(player.x-g.x)+Math.abs(player.y-g.y)<1){
   if(powerTimer>0){addScore(200);g.x=g.home[0];g.y=g.home[1];g.dir='up';ghostSound()}
-  else{lives--;ui.lives.textContent='♥'.repeat(lives);stopSiren();deathSound();if(lives<=0){endGame()}else{player.x=13;player.y=23;player.dir='left';player.next='left';powerTimer=0;setTimeout(()=>{if(running)startSiren()},1250)}return}
+  else{lives--;ui.lives.textContent='♥'.repeat(lives);stopSiren();deathSound();if(lives<=0){endGame()}else{player.x=13;player.y=26;player.dir='left';player.next='left';powerTimer=0;setTimeout(()=>{if(running)startSiren()},1250)}return}
  }}
 }
 function endGame(){running=false;stopSiren();stopFrightSound();over=true;ui.overlay.style.display='flex';ui.overlay.querySelector('.logo').textContent='GAME OVER';ui.overlay.querySelector('.sub').textContent='PONTUAÇÃO: '+score;document.getElementById('start').textContent='JOGAR NOVAMENTE'}
@@ -363,7 +363,7 @@ function frame(ts){
    stepEntity(player,4.27,dt,true);player.mouth+=dt*12;
    ghosts.forEach(g=>ghostMove(g,dt));
    if(powerTimer>0){powerTimer-=dt;if(powerTimer<=0)stopFrightSound()}
-   if(fruitTimer>0)fruitTimer-=dt;else if(!fruit&&Math.random()<.003){fruit={x:13,y:20};fruitTimer=5}
+   if(fruitTimer>0)fruitTimer-=dt;else if(!fruit&&Math.random()<.003){fruit={x:13,y:22};fruitTimer=5}
    collide();if(dots<=0)nextLevel();draw();
   }
   raf=requestAnimationFrame(frame);
@@ -377,10 +377,10 @@ function frame(ts){
  }
 }
 function start(){
- audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;ui.score.textContent=0;ui.lives.textContent='♥♥♥';maze.forEach((r,y)=>r.forEach((c,x)=>{if(c!=='#')maze[y][x]='.'}));maze[3][1]='o';maze[3][26]='o';maze[23][1]='o';maze[23][26]='o';
+ audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;ui.score.textContent=0;ui.lives.textContent='♥♥♥';maze.forEach((r,y)=>r.forEach((c,x)=>{if(c!=='#')maze[y][x]='.'}));maze[3][1]='o';maze[3][26]='o';maze[22][1]='o';maze[22][26]='o';
  // clear ghost house and player spawn
  for(let y=13;y<=15;y++)for(let x=11;x<=16;x++)maze[y][x]=' ';
- maze[23][13]=' ';resetBoard();running=true;paused=false;over=false;ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
+ maze[26][13]=' ';resetBoard();running=true;paused=false;over=false;ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
 }
 function setDir(d){if(!player)return;player.next=d;if(canMove(player.x,player.y,d))player.dir=d;}
 document.querySelectorAll('[data-dir]').forEach(b=>{
@@ -416,7 +416,7 @@ const donationModal=document.getElementById('donationModal');
 document.getElementById('donate').addEventListener('click',()=>donationModal.classList.add('show'));
 document.getElementById('closeDonation').addEventListener('click',()=>donationModal.classList.remove('show'));
 donationModal.addEventListener('click',e=>{if(e.target===donationModal)donationModal.classList.remove('show')});
-drawMaze();drawPac(13,23,'left',.6);
+drawMaze();drawPac(13,26,'left',.6);
 })();
 </script>
 </body>
