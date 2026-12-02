@@ -32,6 +32,26 @@ jobs:
           Path("/tmp/pacman.js").write_text(script, encoding="utf-8")
           PY
           node --check /tmp/pacman.js
+      - name: Prepare original Atari 2600 audio
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg unzip
+          mkdir -p audio /tmp/atari2600-sounds
+          curl --fail --location --retry 3 --retry-delay 2 --user-agent "Mozilla/5.0" "https://sounds.spriters-resource.com/media/assets/428/431332.zip?updated=1755547510" --output /tmp/atari2600-sounds.zip
+          unzip -o -q /tmp/atari2600-sounds.zip -d /tmp/atari2600-sounds
+          test -s /tmp/atari2600-sounds/begin.wav
+          test -s "/tmp/atari2600-sounds/powerpellet and fruit.wav"
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/atari2600-sounds/begin.wav -ac 1 -ar 11025 -b:a 16k audio/begin.mp3
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/atari2600-sounds/blueghost.wav -ac 1 -ar 11025 -b:a 16k audio/blueghost.mp3
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/atari2600-sounds/die.wav -ac 1 -ar 11025 -b:a 16k audio/die.mp3
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/atari2600-sounds/ghosteaten.wav -ac 1 -ar 11025 -b:a 16k audio/ghosteaten.mp3
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/atari2600-sounds/pellet.wav -ac 1 -ar 11025 -b:a 16k audio/pellet.mp3
+          ffmpeg -hide_banner -loglevel error -y -i "/tmp/atari2600-sounds/powerpellet and fruit.wav" -ac 1 -ar 11025 -b:a 16k audio/power.mp3
+          test -s audio/begin.mp3 && test -s audio/blueghost.mp3 && test -s audio/die.mp3
+          test -s audio/ghosteaten.mp3 && test -s audio/pellet.mp3 && test -s audio/power.mp3
+          echo "Atari 2600 audio assets prepared:"
+          ls -lh audio/*.mp3
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site artifact
