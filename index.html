@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
+<meta name="app-version" content="classic-maze-2026-12-03">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,7 +23,7 @@ body{display:flex;align-items:stretch;justify-content:center;padding:env(safe-ar
 #hud .right{display:flex;align-items:center;justify-content:flex-end;gap:7px}
 #donate{background:#164dff;border:1px solid #4b83ff;color:#fff;border-radius:7px;font-size:11px;padding:7px 10px;letter-spacing:.6px;font-weight:900}
 #donate:active{background:#ffe500;color:#000}
-#stage{position:relative;flex:1 1 auto;min-height:0;width:min(100vw,calc((100dvh - 174px)*19/21));max-height:100%;aspect-ratio:19/21;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;flex:1 1 auto;min-height:0;width:min(100vw,calc((100dvh - 174px)*28/31));max-height:100%;aspect-ratio:19/21;display:flex;align-items:center;justify-content:center}
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.84);text-align:center;padding:16px}
 .panel{max-width:440px}
@@ -46,7 +47,7 @@ button:active{background:var(--yellow);color:#000}
 @media (orientation:landscape){
  #app{display:grid;grid-template-columns:minmax(0,1fr) 126px;grid-template-rows:48px minmax(0,1fr);align-items:stretch}
  #hud{grid-column:1/-1;grid-row:1;height:48px;flex:none;top:0}
- #stage{grid-column:1;grid-row:2;width:auto;height:100%;max-height:100%;min-width:0;aspect-ratio:19/21;justify-self:center;align-self:center}
+ #stage{grid-column:1;grid-row:2;width:auto;height:100%;max-height:100%;min-width:0;aspect-ratio:28/31;justify-self:center;align-self:center}
  #controls{grid-column:2;grid-row:2;width:126px;height:100%;flex:none;padding:0;align-self:center}
  .dpad{grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,42px);gap:3px}
  .ctrl{font-size:22px}
@@ -62,7 +63,7 @@ button:active{background:var(--yellow);color:#000}
   <div class="right"><span id="lives">♥♥♥</span><button id="donate">♥ DOAR R$ 1</button></div>
  </div>
  <div id="stage">
-  <canvas id="game" width="456" height="504" aria-label="Jogo PAC-MAN"></canvas>
+  <canvas id="game" width="448" height="496" aria-label="Jogo PAC-MAN"></canvas>
   <div id="overlay">
    <div class="panel">
     <div class="logo">PAC-MAN</div>
@@ -96,34 +97,44 @@ button:active{background:var(--yellow);color:#000}
 (()=>{
 'use strict';
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-const W=19,H=21,T=24;
+const W=28,H=31,T=16;
 const raw=[
-"###################",
-"#........#........#",
-"#.##.###.#.###.##..#",
-"#o##.###.#.###.##o.#",
-"#..................#",
-"#.##.#.#######.#.##.#",
-"#....#...#...#.#....#",
-"####.### # ###.#####".replaceAll(" ",""),
-"   #.#       #.#   ".replaceAll(" ","."),
-"####.# ## ## #.#####",
-"     . #GGG# .     ",
-"####.# ##### #.#####",
-"   #.#       #.#   ".replaceAll(" ","."),
-"####.# ##### #.#####",
-"#........#........#",
-"#.##.###.#.###.##..#",
-"#o.#.....P.....#.o.#",
-"##.#.#.#######.#.#.##",
-"#....#...#...#.#....#",
-"#.######.#.######.#.#",
-"###################"
+"############################",
+"#............##............#",
+"#.####.#####.##.#####.####.#",
+"#o####.#####.##.#####.####o#",
+"#.####.#####.##.#####.####.#",
+"#..........................#",
+"#.####.##.########.##.####.#",
+"#.####.##.########.##.####.#",
+"#......##....##....##......#",
+"######.##### ## #####.######",
+"     #.##### ## #####.#     ",
+"     #.##          ##.#     ",
+"     #.## ###  ### ##.#     ",
+"######.## #      # ##.######",
+"      .   #      #   .      ",
+"######.## #      # ##.######",
+"     #.## ######## ##.#     ",
+"     #.##          ##.#     ",
+"     #.## ######## ##.#     ",
+"######.## ######## ##.######",
+"#............##............#",
+"#.####.#####.##.#####.####.#",
+"#o..##................##..o#",
+"###.##.##.########.##.##.###",
+"#......##....##....##......#",
+"#.##########.##.##########.#",
+"#..........................#",
+"#.####.#####.##.#####.####.#",
+"#.####.#####.##.#####.####.#",
+"#............##............#",
+"############################"
 ];
-// Normalize rows to 19 cells, keeping maze symmetrical and playable.
-const maze=raw.map((r,y)=>{const row=(r.length<W?r.padEnd(W,'.'):r.slice(0,W)).split('');row[0]='#';row[W-1]='#';if(y===0||y===H-1)row.fill('#');return row;});
+// Classic 28x31 arcade-style board: spaces are open corridors; all corridors receive pellets at game start.
+const maze=raw.map((r,y)=>{const row=(r.length<W?r.padEnd(W,'#'):r.slice(0,W)).split('');if(y===0||y===H-1)row.fill('#');return row;});
 function repairMazeConnectivity(){
- const start={x:9,y:16},key=(x,y)=>y*W+x,inside=(x,y)=>x>0&&x<W-1&&y>0&&y<H-1;
+ const start={x:13,y:23},key=(x,y)=>y*W+x,inside=(x,y)=>x>0&&x<W-1&&y>0&&y<H-1;
  const flood=()=>{const seen=new Set([key(start.x,start.y)]),q=[[start.x,start.y]];for(let i=0;i<q.length;i++){const [x,y]=q[i];for(const d of Object.values(dirs)){const nx=x+d.x,ny=y+d.y,k=key(nx,ny);if(inside(nx,ny)&&maze[ny][nx]!=='#'&&!seen.has(k)){seen.add(k);q.push([nx,ny])}}}return seen};
  let reachable=flood();
  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(maze[y][x]!== '#'&&!reachable.has(key(x,y))){
@@ -255,12 +266,12 @@ function startFrightSound(){stopSiren();playAtariClip('blueghost',true)}
 function stopFrightSound(){stopAtariClip('blueghost');stopSiren()}
 function resetBoard(){
  dots=0;dotsEaten=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(maze[y][x]==='.'||maze[y][x]==='o')dots++}
- player={x:9,y:16,px:9,py:16,dir:'left',next:'left',move:0, mouth:0};
+ player={x:13,y:23,px:13,py:23,dir:'left',next:'left',move:0, mouth:0};
  ghosts=[
-  {x:8,y:10,px:8,py:10,dir:'left',color:'#ff3434',name:'Blinky',home:[8,10],move:0},
-  {x:9,y:10,px:9,py:10,dir:'up',color:'#ff9de5',name:'Pinky',home:[9,10],move:0},
-  {x:10,y:10,px:10,py:10,dir:'right',color:'#00e5ff',name:'Inky',home:[10,10],move:0},
-  {x:11,y:10,px:11,py:10,dir:'up',color:'#ff9b22',name:'Clyde',home:[11,10],move:0}
+  {x:12,y:14,px:12,py:14,dir:'left',color:'#ff3434',name:'Blinky',home:[12,14],move:0},
+  {x:13,y:14,px:13,py:14,dir:'up',color:'#ff9de5',name:'Pinky',home:[13,14],move:0},
+  {x:14,y:14,px:14,py:14,dir:'right',color:'#00e5ff',name:'Inky',home:[14,14],move:0},
+  {x:15,y:14,px:15,py:14,dir:'up',color:'#ff9b22',name:'Clyde',home:[15,14],move:0}
  ];
  powerTimer=0;fruit=null;fruitTimer=0;
 }
@@ -272,7 +283,7 @@ function drawMaze(){
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const c=maze[y][x],cx=x*T,cy=y*T;
   if(c==='#'){ctx.fillStyle='#071044';ctx.fillRect(cx,cy,T,T);ctx.strokeStyle='#246bff';ctx.lineWidth=1.8;ctx.strokeRect(cx+2,cy+2,T-4,T-4);ctx.fillStyle='#000';ctx.fillRect(cx+5,cy+5,T-10,T-10)}
-  else if(c==='.'||c==='o'){ctx.fillStyle='#ffe8b0';const w=c==='o'?8:5,h=c==='o'?4:2;ctx.fillRect(cx+(T-w)/2,cy+(T-h)/2,w,h)}
+  else if(c==='.'||c==='o'){ctx.fillStyle='#ffe8b0';const w=c==='o'?9:7,h=c==='o'?7:3;ctx.fillRect(cx+(T-w)/2,cy+(T-h)/2,w,h)}
  }
 }
 function drawPac(x,y,dir,mouth){
@@ -339,7 +350,7 @@ function ghostMove(g,dt){
 function collide(){
  for(const g of ghosts){if(Math.abs(player.x-g.x)+Math.abs(player.y-g.y)<1){
   if(powerTimer>0){addScore(200);g.x=g.home[0];g.y=g.home[1];g.dir='up';ghostSound()}
-  else{lives--;ui.lives.textContent='♥'.repeat(lives);stopSiren();deathSound();if(lives<=0){endGame()}else{player.x=9;player.y=16;player.dir='left';player.next='left';powerTimer=0;setTimeout(()=>{if(running)startSiren()},1250)}return}
+  else{lives--;ui.lives.textContent='♥'.repeat(lives);stopSiren();deathSound();if(lives<=0){endGame()}else{player.x=13;player.y=23;player.dir='left';player.next='left';powerTimer=0;setTimeout(()=>{if(running)startSiren()},1250)}return}
  }}
 }
 function endGame(){running=false;stopSiren();stopFrightSound();over=true;ui.overlay.style.display='flex';ui.overlay.querySelector('.logo').textContent='GAME OVER';ui.overlay.querySelector('.sub').textContent='PONTUAÇÃO: '+score;document.getElementById('start').textContent='JOGAR NOVAMENTE'}
@@ -352,7 +363,7 @@ function frame(ts){
    stepEntity(player,4.27,dt,true);player.mouth+=dt*12;
    ghosts.forEach(g=>ghostMove(g,dt));
    if(powerTimer>0){powerTimer-=dt;if(powerTimer<=0)stopFrightSound()}
-   if(fruitTimer>0)fruitTimer-=dt;else if(!fruit&&Math.random()<.003){fruit={x:9,y:13};fruitTimer=5}
+   if(fruitTimer>0)fruitTimer-=dt;else if(!fruit&&Math.random()<.003){fruit={x:13,y:20};fruitTimer=5}
    collide();if(dots<=0)nextLevel();draw();
   }
   raf=requestAnimationFrame(frame);
@@ -366,10 +377,10 @@ function frame(ts){
  }
 }
 function start(){
- audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;ui.score.textContent=0;ui.lives.textContent='♥♥♥';maze.forEach((r,y)=>r.forEach((c,x)=>{if(c!=='#')maze[y][x]='.'}));maze[3][1]='o';maze[3][17]='o';maze[16][1]='o';maze[16][17]='o';
+ audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;ui.score.textContent=0;ui.lives.textContent='♥♥♥';maze.forEach((r,y)=>r.forEach((c,x)=>{if(c!=='#')maze[y][x]='.'}));maze[3][1]='o';maze[3][26]='o';maze[23][1]='o';maze[23][26]='o';
  // clear ghost house and player spawn
- for(let x=7;x<=11;x++)maze[10][x]=' ';
- maze[16][9]=' ';resetBoard();running=true;paused=false;over=false;ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
+ for(let y=13;y<=15;y++)for(let x=11;x<=16;x++)maze[y][x]=' ';
+ maze[23][13]=' ';resetBoard();running=true;paused=false;over=false;ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
 }
 function setDir(d){if(!player)return;player.next=d;if(canMove(player.x,player.y,d))player.dir=d;}
 document.querySelectorAll('[data-dir]').forEach(b=>{
@@ -405,7 +416,7 @@ const donationModal=document.getElementById('donationModal');
 document.getElementById('donate').addEventListener('click',()=>donationModal.classList.add('show'));
 document.getElementById('closeDonation').addEventListener('click',()=>donationModal.classList.remove('show'));
 donationModal.addEventListener('click',e=>{if(e.target===donationModal)donationModal.classList.remove('show')});
-drawMaze();drawPac(9,16,'left',.6);
+drawMaze();drawPac(13,23,'left',.6);
 })();
 </script>
 </body>
