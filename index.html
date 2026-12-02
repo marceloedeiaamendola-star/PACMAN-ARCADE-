@@ -271,8 +271,8 @@ function drawMaze(){
  ctx.fillStyle='#000';ctx.fillRect(0,0,W*T,H*T);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const c=maze[y][x],cx=x*T,cy=y*T;
-  if(c==='#'){ctx.fillStyle='#071044';ctx.fillRect(cx,cy,T,T);ctx.strokeStyle='#246bff';ctx.lineWidth=1.8;ctx.strokeRect(cx+2,cy+2,T-4,T-4)}
-  else if(c==='.'||c==='o'){ctx.fillStyle='#ffe8b0';const w=c==='o'?8:4,h=c==='o'?4:2;ctx.fillRect(cx+(T-w)/2,cy+(T-h)/2,w,h)}
+  if(c==='#'){ctx.fillStyle='#071044';ctx.fillRect(cx,cy,T,T);ctx.strokeStyle='#246bff';ctx.lineWidth=1.8;ctx.strokeRect(cx+2,cy+2,T-4,T-4);ctx.fillStyle='#000';ctx.fillRect(cx+5,cy+5,T-10,T-10)}
+  else if(c==='.'||c==='o'){ctx.fillStyle='#ffe8b0';const w=c==='o'?8:5,h=c==='o'?4:2;ctx.fillRect(cx+(T-w)/2,cy+(T-h)/2,w,h)}
  }
 }
 function drawPac(x,y,dir,mouth){
@@ -296,6 +296,17 @@ function draw(){
 }
 function stepEntity(e,speed,dt,isPlayer=false){
  e.move+=dt*speed;
+ // Assistência de curva: permite preparar a direção e encaixar a curva
+ // ao chegar perto do próximo cruzamento, sem exigir precisão de timing.
+ if(isPlayer&&e.next!==e.dir&&e.move>=0.62){
+  const v=dirs[e.dir],nx=e.x+v.x,ny=e.y+v.y;
+  if(!wall(nx,ny)&&canMove(nx,ny,e.next)){
+   e.x=nx;e.y=ny;e.move-=1;e.dir=e.next;
+   const c=maze[e.y]?.[e.x];
+   if(c==='.'||c==='o'){maze[e.y][e.x]=' ';addScore(c==='o'?50:10);if(c==='o'){powerTimer=7;powerSound();startFrightSound()}else eatSound();dots--;dotsEaten++;updateSiren()}
+   if(fruit&&e.x===fruit.x&&e.y===fruit.y){addScore(100);fruit=null;fruitSound()}
+  }
+ }
  while(e.move>=1){
   e.move-=1;
   if(isPlayer){if(canMove(e.x,e.y,e.next))e.dir=e.next}
@@ -338,7 +349,7 @@ function frame(ts){
  try{
   const dt=Math.min((ts-last)/1000||0,.04);last=ts;
   if(!paused){
-   stepEntity(player,5.74,dt,true);player.mouth+=dt*12;
+   stepEntity(player,4.27,dt,true);player.mouth+=dt*12;
    ghosts.forEach(g=>ghostMove(g,dt));
    if(powerTimer>0){powerTimer-=dt;if(powerTimer<=0)stopFrightSound()}
    if(fruitTimer>0)fruitTimer-=dt;else if(!fruit&&Math.random()<.003){fruit={x:9,y:13};fruitTimer=5}
