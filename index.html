@@ -121,7 +121,7 @@ const maze=raw.map(r=>(r.length< W ? r.padEnd(W,'.') : r.slice(0,W)).split(''));
 const dirs={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
 let score=0,high=+(localStorage.getItem('pacmanMRHigh')||0),lives=3,level=1,running=false,paused=false,over=false;
 let player,ghosts,dots=0,dotsEaten=0,powerTimer=0,last=0,raf=0,soundOn=true,audio=null,fruitTimer=0,fruit=null;
-let sirenOsc=null,sirenGain=null,frightOsc=null,frightLfo=null,frightGain=null,munchToggle=false;
+let sirenOsc=null,sirenLfo=null,sirenGain=null,frightOsc=null,frightLfo=null,frightGain=null,munchToggle=false;
 document.getElementById('high').textContent=high;
 const ui={score:document.getElementById('score'),high:document.getElementById('high'),lives:document.getElementById('lives'),overlay:document.getElementById('overlay')};
 function audioCtx(){if(!audio){const A=window.AudioContext||window.webkitAudioContext;if(A)audio=new A()}if(audio&&audio.state==='suspended')audio.resume();return audio}
@@ -157,7 +157,6 @@ function startSound(){
  const notes=[493.9,740.0,659.3,587.3,659.3,740.0,880.0,987.8,880.0,740.0,659.3,587.3,493.9,587.3,659.3,740.0,880.0,987.8,1174.7,987.8,880.0,740.0,659.3,740.0,880.0,987.8,1174.7,1318.5,1174.7,987.8];
  sequence(notes.map((n,i)=>[n,i%5===4?.20:.105,'wsg',.035,140]));
 }
-let munchToggle=false;
 function eatSound(){
  munchToggle=!munchToggle;
  if(munchToggle)sweep(257,289,.067,'wsg',.035);
