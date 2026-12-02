@@ -331,7 +331,7 @@ function stepEntity(e,speed,dt,isPlayer=false){
 }
 function ghostMove(g,dt){
  // Fantasmas começam a 10% da velocidade arcade de referência e ganham 2% por fase.
-  const ghostSpeed=0.315*(1+(level-1)*0.02)*(powerTimer>0?0.80:1);
+  const ghostSpeed=0.4095*(1+(level-1)*0.02)*(powerTimer>0?0.80:1);
  g.move+=dt*ghostSpeed;
  while(g.move>=1){g.move-=1;
   const options=Object.keys(dirs).filter(d=>canMove(g.x,g.y,d)&&d!==({up:'down',down:'up',left:'right',right:'left'}[g.dir]));
@@ -360,7 +360,7 @@ function frame(ts){
  try{
   const dt=Math.min((ts-last)/1000||0,.04);last=ts;
   if(!paused){
-   stepEntity(player,4.27,dt,true);player.mouth+=dt*12;
+   stepEntity(player,5.551*(powerTimer>0?1.5:1),dt,true);player.mouth+=dt*12;
    ghosts.forEach(g=>ghostMove(g,dt));
    if(powerTimer>0){powerTimer-=dt;if(powerTimer<=0)stopFrightSound()}
    if(fruitTimer>0)fruitTimer-=dt;else if(!fruit&&Math.random()<.003){fruit={x:13,y:22};fruitTimer=5}
