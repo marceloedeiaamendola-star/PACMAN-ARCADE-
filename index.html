@@ -44,10 +44,12 @@ button:active{background:var(--yellow);color:#000}
 #donationCard .pix-value{color:#ffe500;font-size:18px;font-weight:900;margin:8px}
 #closeDonation{width:100%;margin-top:10px;background:#164dff;color:#fff;border:0;border-radius:7px;padding:12px;font-size:13px}
 @media (orientation:landscape){
- #hud{height:44px;flex-basis:44px}
- #stage{width:auto;height:calc(100dvh - 142px);max-height:calc(100dvh - 142px);flex:0 1 auto}
- #controls{height:100px;flex-basis:100px}
- .dpad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,25px)}
+ #app{display:grid;grid-template-columns:minmax(0,1fr) 126px;grid-template-rows:48px minmax(0,1fr);align-items:stretch}
+ #hud{grid-column:1/-1;grid-row:1;height:48px;flex:none;top:0}
+ #stage{grid-column:1;grid-row:2;width:auto;height:100%;max-height:100%;min-width:0;aspect-ratio:19/21;justify-self:center;align-self:center}
+ #controls{grid-column:2;grid-row:2;width:126px;height:100%;flex:none;padding:0;align-self:center}
+ .dpad{grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,42px);gap:3px}
+ .ctrl{font-size:22px}
 }
 </style>
 </head>
@@ -119,7 +121,18 @@ const raw=[
 "###################"
 ];
 // Normalize rows to 19 cells, keeping maze symmetrical and playable.
-const maze=raw.map(r=>(r.length< W ? r.padEnd(W,'.') : r.slice(0,W)).split(''));
+const maze=raw.map((r,y)=>{const row=(r.length<W?r.padEnd(W,'.'):r.slice(0,W)).split('');row[0]='#';row[W-1]='#';if(y===0||y===H-1)row.fill('#');return row;});
+function repairMazeConnectivity(){
+ const start={x:9,y:16},key=(x,y)=>y*W+x,inside=(x,y)=>x>0&&x<W-1&&y>0&&y<H-1;
+ const flood=()=>{const seen=new Set([key(start.x,start.y)]),q=[[start.x,start.y]];for(let i=0;i<q.length;i++){const [x,y]=q[i];for(const d of Object.values(dirs)){const nx=x+d.x,ny=y+d.y,k=key(nx,ny);if(inside(nx,ny)&&maze[ny][nx]!=='#'&&!seen.has(k)){seen.add(k);q.push([nx,ny])}}}return seen};
+ let reachable=flood();
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(maze[y][x]!== '#'&&!reachable.has(key(x,y))){
+  const q=[[x,y]],prev=new Map([[key(x,y),null]]);let target=null;
+  for(let i=0;i<q.length&&!target;i++){const [cx,cy]=q[i];if(reachable.has(key(cx,cy))){target=[cx,cy];break}for(const d of Object.values(dirs)){const nx=cx+d.x,ny=cy+d.y,k=key(nx,ny);if(inside(nx,ny)&&!prev.has(k)){prev.set(k,[cx,cy]);q.push([nx,ny])}}}
+  if(target){let [cx,cy]=target;while(cx!==x||cy!==y){if(maze[cy][cx]==='#')maze[cy][cx]=' ';const p=prev.get(key(cx,cy));[cx,cy]=p}reachable=flood()}
+ }
+}
+repairMazeConnectivity();
 const dirs={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
 let score=0,high=+(localStorage.getItem('pacmanMRHigh')||0),lives=3,level=1,running=false,paused=false,over=false;
 let player,ghosts,dots=0,dotsEaten=0,powerTimer=0,last=0,raf=0,soundOn=true,audio=null,fruitTimer=0,fruit=null;
@@ -258,7 +271,7 @@ function drawMaze(){
  ctx.fillStyle='#000';ctx.fillRect(0,0,W*T,H*T);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const c=maze[y][x],cx=x*T,cy=y*T;
-  if(c==='#'){ctx.fillStyle='#071044';ctx.fillRect(cx,cy,T,T);ctx.strokeStyle='#246bff';ctx.lineWidth=1.8;ctx.strokeRect(cx+2,cy+2,T-4,T-4)}
+  if(c==='#'){ctx.fillStyle='#1746b8';ctx.fillRect(cx,cy,T,T);ctx.strokeStyle='#397bff';ctx.lineWidth=2.2;ctx.strokeRect(cx+1,cy+1,T-2,T-2);ctx.fillStyle='#000';ctx.fillRect(cx+4,cy+4,T-8,T-8)}
   else if(c==='.'||c==='o'){ctx.fillStyle='#ffe8b0';ctx.beginPath();ctx.arc(cx+T/2,cy+T/2,c==='o'?5:2,0,Math.PI*2);ctx.fill()}
  }
 }
@@ -269,7 +282,7 @@ function drawPac(x,y,dir,mouth){
 }
 function drawGhost(g){
  const x=(g.x+.5)*T,y=(g.y+.5)*T,fright=powerTimer>0;
- const color=fright?(powerTimer<2&&Math.floor(performance.now()/180)%2?'#fff':'#1745d8'):g.color;
+ const color=fright?(powerTimer<2&&Math.floor(performance.now()/180)%2?'#fff':'#c9c9c9'):g.color;
  ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y-1,10,Math.PI,0);ctx.lineTo(x+10,y+9);
  for(let i=0;i<3;i++){ctx.lineTo(x+10-i*7,y+5+(i%2?4:0))}
  ctx.lineTo(x-10,y+9);ctx.closePath();ctx.fill();
@@ -325,7 +338,7 @@ function frame(ts){
  try{
   const dt=Math.min((ts-last)/1000||0,.04);last=ts;
   if(!paused){
-   stepEntity(player,6.1,dt,true);player.mouth+=dt*12;
+   stepEntity(player,8.2,dt,true);player.mouth+=dt*12;
    ghosts.forEach(g=>ghostMove(g,dt));
    if(powerTimer>0){powerTimer-=dt;if(powerTimer<=0)stopFrightSound()}
    if(fruitTimer>0)fruitTimer-=dt;else if(!fruit&&Math.random()<.003){fruit={x:9,y:13};fruitTimer=5}
@@ -347,7 +360,7 @@ function start(){
  for(let x=7;x<=11;x++)maze[10][x]=' ';
  maze[16][9]=' ';resetBoard();running=true;paused=false;over=false;ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
 }
-function setDir(d){if(player)player.next=d}
+function setDir(d){if(!player)return;player.next=d;if(canMove(player.x,player.y,d))player.dir=d;}
 document.querySelectorAll('[data-dir]').forEach(b=>{
  const d=b.dataset.dir;b.addEventListener('pointerdown',e=>{e.preventDefault();setDir(d);b.classList.add('active')});
  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>b.classList.remove('active')));
