@@ -159,28 +159,31 @@ function sweep(from,to,duration,type='wsg',volume=.045){
  o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+duration+.02);
 }
 // Síntese WSG-inspired: ondas digitais e envelopes recriam o caráter do arcade de 1980.
-// Efeitos gravados da versão Atari 2600, fornecidos no pacote WAV pelo usuário.
-// Um MP3 sprite local evita dependência de servidores externos e mantém todos os seis sons.
- const atariSprite=new Audio('audio/atari-sounds.mp3');
- atariSprite.preload='auto';atariSprite.volume=.78;
- const atariSegments={
-  begin:{start:0.00,duration:1.079},
-  pellet:{start:1.229,duration:0.171},
-  power:{start:1.550,duration:0.583},
-  blueghost:{start:2.283,duration:0.522},
-  ghosteaten:{start:2.955,duration:0.933},
-  death:{start:4.038,duration:2.131}
+// Sons individuais extraídos diretamente dos seis WAVs enviados pelo usuário.
+// Arquivos separados evitam erros de posicionamento/seek de um único MP3 em dispositivos iOS.
+ const atariClips={
+  begin:new Audio('audio/begin.mp3?v=2'),
+  blueghost:new Audio('audio/blueghost.mp3?v=2'),
+  death:new Audio('audio/die.mp3?v=2'),
+  ghosteaten:new Audio('audio/ghosteaten.mp3?v=2'),
+  pellet:new Audio('audio/pellet.mp3?v=2'),
+  power:new Audio('audio/power.mp3?v=2')
  };
- let atariStopTimer=0;
- function playAtariClip(name){
+ Object.values(atariClips).forEach(a=>{a.preload='auto';a.volume=.78});
+ function playAtariClip(name,loop=false){
   if(!soundOn)return;
-  const clip=atariSegments[name];if(!clip)return;
+  const a=atariClips[name];if(!a)return;
   try{
-   clearTimeout(atariStopTimer);atariSprite.pause();
-   atariSprite.currentTime=clip.start;
-   const p=atariSprite.play();if(p&&p.catch)p.catch(()=>{});
-   atariStopTimer=setTimeout(()=>atariSprite.pause(),(clip.duration+.08)*1000);
+   a.pause();
+   a.loop=loop;
+   a.currentTime=0;
+   const p=a.play();
+   if(p&&p.catch)p.catch(()=>{});
   }catch(e){}
+ }
+ function stopAtariClip(name){
+  const a=atariClips[name];if(!a)return;
+  try{a.pause();a.loop=false;a.currentTime=0}catch(e){}
  }
  function startSound(){playAtariClip('begin')}
  function eatSound(){playAtariClip('pellet')}
@@ -210,23 +213,8 @@ function updateSiren(){
  sirenOsc.frequency.setTargetAtTime(310+progress*80,audio.currentTime,.12);
  sirenLfo.frequency.setTargetAtTime(.8+progress*.9,audio.currentTime,.12);
 }
-function startFrightSound(){stopSiren();playAtariClip('blueghost');return; // Som gravado do fantasma vulnerável Atari 2600.
-stopSiren();return; /* No arcade-style continuous frightened-ghost tone in this Atari sound set. */
- stopSiren();if(!audio)return;
- stopFrightSound();
- frightOsc=audio.createOscillator();frightLfo=audio.createOscillator();
- const depth=audio.createGain();frightGain=audio.createGain();
- frightOsc.type='sawtooth';frightOsc.frequency.value=120;frightLfo.type='sine';frightLfo.frequency.value=7.5;
- depth.gain.value=20;frightGain.gain.value=.014;
- frightLfo.connect(depth);depth.connect(frightOsc.frequency);frightOsc.connect(frightGain);frightGain.connect(audio.destination);
- frightOsc.start();frightLfo.start();
-}
-function stopFrightSound(){
- if(frightOsc){try{frightOsc.stop()}catch(e){}frightOsc=null}
- if(frightLfo){try{frightLfo.stop()}catch(e){}frightLfo=null}
- if(frightGain){frightGain.disconnect();frightGain=null}
- if(running&&powerTimer<=0)startSiren();
-}
+function startFrightSound(){stopSiren();playAtariClip('blueghost',true)}
+function stopFrightSound(){stopAtariClip('blueghost');stopSiren()}
 function resetBoard(){
  dots=0;dotsEaten=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(maze[y][x]==='.'||maze[y][x]==='o')dots++}
  player={x:9,y:16,px:9,py:16,dir:'left',next:'left',move:0, mouth:0};
