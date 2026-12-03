@@ -140,8 +140,7 @@ const raw=[
 "#..........................#",
 "############################"
 ];
-// Lower half is a true vertical mirror of the upper half.
-for(let y=16;y<H;y++)raw[y]=raw[H-1-y];
+// The canonical 28x31 arcade maze is defined explicitly above; do not mirror its rows.
 // Classic 28x31 arcade-style board: spaces are open corridors; all corridors receive pellets at game start.
 const mazeBase=raw.map(r=>r.split('').map(c=>c==='H'?' ':c==='-'?'g':c));
 const maze=mazeBase.map(row=>row.slice());
