@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v13">
+<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v14">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,44 +109,41 @@ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const W=28,H=31,T=16;
 const raw=[
 "############################",
-"#            ##            #",
-"# #### ##### ## ##### #### #",
-"# #### ##### ## ##### #### #",
-"# #### ##### ## ##### #### #",
-"#                          #",
-"# #### ## ######## ## #### #",
-"# #### ## ######## ## #### #",
-"#      ##    ##    ##      #",
-"###### ##### ## ##### ######",
-"    # ##### ## ##### #    ",
-"    # ##          ## #    ",
-"    # ## ######## ## #    ",
-"###### ## #      # ## ######",
-"          #      #          ",
-"###### ## #      # ## ######",
-"    # ## ######## ## #    ",
-"    # ##          ## #    ",
-"    # ## ######## ## #    ",
-"###### ## ######## ## ######",
-"#            ##            #",
-"# #### ##### ## ##### #### #",
-"# #### ##### ## ##### #### #",
-"#  ##                  ##  #",
-"### ## ## ######## ## ## ###",
-"### ## ## ######## ## ## ###",
-"#      ##    ##    ##      #",
-"# ########## ## ########## #",
-"# ########## ## ########## #",
-"#                          #",
+"#............##............#",
+"#.####.#####.##.#####.####.#",
+"#o####.#####.##.#####.####o#",
+"#.####.#####.##.#####.####.#",
+"#..........................#",
+"#.####.##.########.##.####.#",
+"#.####.##.########.##.####.#",
+"#......##....##....##......#",
+"######.##### ## #####.######",
+"######.##### ## #####.######",
+"######.##          ##.######",
+"######.## ###--### ##.######",
+"######.## #HHHHHH# ##.######",
+"      .   #HHHHHH#   .      ",
+"######.## #HHHHHH# ##.######",
+"######.## ######## ##.######",
+"######.##          ##.######",
+"######.## ######## ##.######",
+"######.## ######## ##.######",
+"#............##............#",
+"#.####.#####.##.#####.####.#",
+"#.####.#####.##.#####.####.#",
+"#o..##.......  .......##..o#",
+"###.##.##.########.##.##.###",
+"###.##.##.########.##.##.###",
+"#......##....##....##......#",
+"#.##########.##.##########.#",
+"#.##########.##.##########.#",
+"#..........................#",
 "############################"
-]
+];
 // Lower half is a true vertical mirror of the upper half.
 for(let y=16;y<H;y++)raw[y]=raw[H-1-y];
-// Single centered approach to the ghost-house entrance: remove the duplicate side-by-side center lanes.
-for(let y=1;y<=12;y++){const r=raw[y].split('');r[13]=' ';raw[y]=r.join('')}
-for(let y=18;y<=29;y++){const r=raw[y].split('');r[13]=' ';raw[y]=r.join('')}
 // Classic 28x31 arcade-style board: spaces are open corridors; all corridors receive pellets at game start.
-const mazeBase=raw.map((r,y)=>{const pad=Math.max(0,W-r.length),left=Math.floor(pad/2);const row=(' '.repeat(left)+r).slice(0,W).padEnd(W,' ').split('');if(y===0||y===H-1)row.fill('#');return row;});
+const mazeBase=raw.map(r=>r.split('').map(c=>c==='H'?' ':c==='-'?'g':c));
 const maze=mazeBase.map(row=>row.slice());
 function repairMazeConnectivity(){
  const start={x:13,y:26},key=(x,y)=>y*W+x,inside=(x,y)=>x>0&&x<W-1&&y>0&&y<H-1;
@@ -280,35 +277,13 @@ function updateSiren(){
 function startFrightSound(){stopSiren();playAtariClip('blueghost',true)}
 function stopFrightSound(){stopAtariClip('blueghost');stopSiren()}
 function prepareLevelMaze(){
- // Restore exactly the designed wall geometry and place pellets only on corridors.
- for(let y=0;y<H;y++)for(let x=0;x<W;x++)maze[y][x]=mazeBase[y][x]==='#'?'#':'.';
- // Four symmetric power pellets.
- maze[3][1]='o';maze[3][26]='o';maze[27][1]='o';maze[27][26]='o';
- // Open one centered exit from the ghost house into the central vertical corridor.
- maze[12][13]='.';
- // Keep the five-row ghost house free of pellets while preserving its walls.
- for(let y=13;y<=17;y++)for(let x=11;x<=16;x++)if(maze[y][x]!=='#')maze[y][x]=' ';
- // The player starts on an existing corridor. Clear its vertically mirrored tile too,
- // keeping the pellet layout symmetric without opening any wall.
- maze[26][12]=' ';maze[4][12]=' ';
- // Remove pellets from disconnected corridors, but do not turn those corridors into walls.
- const startX=12,startY=26,key=(x,y)=>y*W+x;
- const seen=new Set([key(startX,startY)]),queue=[[startX,startY]];
- for(let i=0;i<queue.length;i++){
-  const [x,y]=queue[i];
-  for(const d of Object.values(dirs)){
-   const nx=x+d.x,ny=y+d.y,k=key(nx,ny);
-   if(nx>=0&&nx<W&&ny>=0&&ny<H&&maze[ny][nx]!=='#'&&!seen.has(k)){seen.add(k);queue.push([nx,ny])}
-  }
- }
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const inGhostHouse=x>=11&&x<=16&&y>=13&&y<=17;
-  if(maze[y][x]!=='#'&&!seen.has(key(x,y))&&!inGhostHouse)maze[y][x]=' ';
- }
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)maze[y][x]=mazeBase[y][x];
+ // Start tile has no pellet underneath Pac-Man.
+ maze[23][6]=' ';
 }
 function resetBoard(){
  dots=0;dotsEaten=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(maze[y][x]==='.'||maze[y][x]==='o')dots++}
- player={x:12,y:26,px:12,py:23,dir:'left',next:'left',move:0, mouth:0};
+ player={x:6,y:23,px:6,py:23,dir:'left',next:'left',move:0, mouth:0};
  ghosts=[
   {x:12,y:14,px:12,py:14,dir:'left',color:'#ff3434',name:'Blinky',home:[12,14],move:0},
   {x:13,y:14,px:13,py:14,dir:'up',color:'#ff9de5',name:'Pinky',home:[13,14],move:0},
@@ -317,14 +292,15 @@ function resetBoard(){
  ];
  powerTimer=0;fruit=null;fruitTimer=0;
 }
-function wall(x,y){if(y<0||y>=H||x<0||x>=W)return true;return maze[y][x]==='#'}
-function canMove(x,y,d){const v=dirs[d];return !wall(x+v.x,y+v.y)}
+function wall(x,y){if(y<0||y>=H||x<0||x>=W)return true;return maze[y][x]==='#'||maze[y][x]==='g'}
+function canMove(x,y,d,isGhost=false){const v=dirs[d],nx=x+v.x,ny=y+v.y;if(nx<0||ny<0||nx>=W||ny>=H)return false;const c=maze[ny][nx];return c!=='#'&&(isGhost||c!=='g')}
 function addScore(n){score+=n;ui.score.textContent=score;if(!extraLifeAwarded&&score>=10000){extraLifeAwarded=true;lives++;ui.lives.textContent='♥'.repeat(lives);tone(880,.12);setTimeout(()=>tone(1175,.18),130)}if(score>high){high=score;ui.high.textContent=high;localStorage.setItem('pacmanMRHigh',high)}}
 function drawMaze(){
  ctx.fillStyle='#000';ctx.fillRect(0,0,W*T,H*T);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const c=maze[y][x],cx=x*T,cy=y*T;
   if(c==='#'){ctx.fillStyle='#071044';ctx.fillRect(cx,cy,T,T);ctx.strokeStyle='#246bff';ctx.lineWidth=1.8;ctx.strokeRect(cx+2,cy+2,T-4,T-4);ctx.fillStyle='#000';ctx.fillRect(cx+5,cy+5,T-10,T-10)}
+  else if(c==='g'){ctx.fillStyle='#fff';ctx.fillRect(cx+1,cy+T/2-1,T-2,2)}
   else if(c==='.'||c==='o'){ctx.fillStyle='#ffe8b0';const w=c==='o'?11:9,h=c==='o'?9:4;ctx.fillRect(cx+(T-w)/2,cy+(T-h)/2,w,h)}
  }
 }
@@ -370,34 +346,35 @@ function stepEntity(e,speed,dt,isPlayer=false){
  }
 }
 function ghostMove(g,dt){
- // Fantasmas começam a 10% da velocidade arcade de referência e ganham 2% por fase.
-  const ghostSpeed=0.53235*(1+(level-1)*0.02)*(powerTimer>0?0.80:1);
+ const ghostSpeed=0.53235*(1+(level-1)*0.02)*(powerTimer>0?0.80:1);
  g.move+=dt*ghostSpeed;
  while(g.move>=1){g.move-=1;
-  const options=Object.keys(dirs).filter(d=>canMove(g.x,g.y,d)&&d!==({up:'down',down:'up',left:'right',right:'left'}[g.dir]));
-  if(!options.length&&canMove(g.x,g.y,g.dir))options.push(g.dir);
+  const inHouse=g.x>=11&&g.x<=16&&g.y>=13&&g.y<=15;
+  const atGate=g.y===12&&(g.x===13||g.x===14);
+  const reverse={up:'down',down:'up',left:'right',right:'left'}[g.dir];
+  const options=Object.keys(dirs).filter(d=>canMove(g.x,g.y,d,true)&&(inHouse||atGate||d!==reverse));
+  if(!options.length&&canMove(g.x,g.y,g.dir,true))options.push(g.dir);
   if(options.length){
    let chosen;
-   const inHouse=g.x>=11&&g.x<=16&&g.y>=13&&g.y<=17;
-   if(inHouse){
-    // Gather at x=13, then leave upward through the single door.
-    if(g.x!==13)chosen=options.includes(g.x<13?'right':'left')?(g.x<13?'right':'left'):options[0];
-    else if(g.y>12&&options.includes('up'))chosen='up';
+   if(inHouse||atGate){
+    if(g.x<13&&options.includes('right'))chosen='right';
+    else if(g.x>14&&options.includes('left'))chosen='left';
+    else if(g.y>=12&&options.includes('up'))chosen='up';
     else chosen=options[0];
-   }
-   else if(powerTimer>0)chosen=options[Math.floor(Math.random()*options.length)];
-   else{const target= g.name==='Blinky'?[player.x,player.y]:g.name==='Pinky'?[player.x+dirs[player.dir].x*3,player.y+dirs[player.dir].y*3]:g.name==='Inky'?[player.x,player.y]:[1,19];
+   }else if(powerTimer>0)chosen=options[Math.floor(Math.random()*options.length)];
+   else{
+    const target=g.name==='Blinky'?[player.x,player.y]:g.name==='Pinky'?[player.x+dirs[player.dir].x*3,player.y+dirs[player.dir].y*3]:g.name==='Inky'?[player.x,player.y]:[1,19];
     options.sort((a,b)=>{const va=dirs[a],vb=dirs[b];return Math.hypot(g.x+va.x-target[0],g.y+va.y-target[1])-Math.hypot(g.x+vb.x-target[0],g.y+vb.y-target[1])});
-    chosen=Math.random()<.78?options[0]:options[Math.floor(Math.random()*options.length)]
+    chosen=Math.random()<.78?options[0]:options[Math.floor(Math.random()*options.length)];
    }
    g.dir=chosen;const v=dirs[chosen];g.x+=v.x;g.y+=v.y;
-  }else if(canMove(g.x,g.y,g.dir)){const v=dirs[g.dir];g.x+=v.x;g.y+=v.y}
+  }else if(canMove(g.x,g.y,g.dir,true)){const v=dirs[g.dir];g.x+=v.x;g.y+=v.y}
  }
 }
 function collide(){
  for(const g of ghosts){if(Math.abs(player.x-g.x)+Math.abs(player.y-g.y)<1){
   if(powerTimer>0){addScore(200);g.x=g.home[0];g.y=g.home[1];g.dir='up';ghostSound()}
-  else{lives--;ui.lives.textContent='♥'.repeat(lives);stopSiren();deathSound();if(lives<=0){endGame()}else{player.x=13;player.y=26;player.dir='left';player.next='left';powerTimer=0;setTimeout(()=>{if(running)startSiren()},1250)}return}
+  else{lives--;ui.lives.textContent='♥'.repeat(lives);stopSiren();deathSound();if(lives<=0){endGame()}else{player.x=6;player.y=23;player.dir='left';player.next='left';powerTimer=0;setTimeout(()=>{if(running)startSiren()},1250)}return}
  }}
 }
 function endGame(){running=false;stopSiren();stopFrightSound();over=true;ui.overlay.style.display='flex';ui.overlay.querySelector('.logo').textContent='GAME OVER';ui.overlay.querySelector('.sub').textContent='PONTUAÇÃO: '+score;document.getElementById('start').textContent='JOGAR NOVAMENTE'}
