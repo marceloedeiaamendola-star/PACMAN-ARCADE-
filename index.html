@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-04-controls-v2">
+<meta name="app-version" content="classic-maze-2026-12-04-controls-v3">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -51,6 +51,15 @@ button:active{background:var(--yellow);color:#000}
   #controls{grid-column:1;grid-row:3;width:100%;height:100%;min-height:0;padding:0;align-self:stretch}
   .dpad{width:100%;height:100%;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(48px,1fr));gap:5px;padding:5px 12px}
   .ctrl{min-height:0;transform:none!important;font-size:clamp(22px,4vh,32px)}
+}
+
+/* Final touch-control sizing: compact cross, no overlap */
+#controls{display:flex!important;align-items:center!important;justify-content:center!important;overflow:visible!important}
+#dpad{display:grid!important;flex:none!important;width:min(100%,330px)!important;height:auto!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(3,76px)!important;gap:0!important;padding:0!important}
+#dpad .ctrl{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;transform:none!important;border-radius:12px!important;font-size:clamp(24px,6vw,32px)!important}
+@media (orientation:landscape){
+ #dpad{width:min(100%,270px)!important;grid-template-rows:repeat(3,56px)!important}
+ #dpad .ctrl{font-size:clamp(20px,4vh,28px)!important}
 }
 </style>
 </head>
