@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v4">
+<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v5">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -363,7 +363,16 @@ function collide(){
  }}
 }
 function endGame(){running=false;stopSiren();stopFrightSound();over=true;ui.overlay.style.display='flex';ui.overlay.querySelector('.logo').textContent='GAME OVER';ui.overlay.querySelector('.sub').textContent='PONTUAÇÃO: '+score;document.getElementById('start').textContent='JOGAR NOVAMENTE'}
-function nextLevel(){level++;stopFrightSound();stopSiren();resetBoard();startSiren();tone(660,.15);setTimeout(()=>tone(880,.2),150)}
+function nextLevel(){
+ level++;stopFrightSound();stopSiren();
+ // Repor as pastilhas nos corredores antes de contar os pontos da nova fase.
+ // Sem isso, resetBoard() encontrava dots=0 e nextLevel() era chamado em loop.
+ maze.forEach((row,y)=>row.forEach((cell,x)=>{if(cell!=='#')maze[y][x]='.'}));
+ maze[3][1]='o';maze[3][26]='o';maze[22][1]='o';maze[22][26]='o';
+ for(let y=13;y<=15;y++)for(let x=11;x<=16;x++)maze[y][x]=' ';
+ maze[26][13]=' ';
+ resetBoard();startSiren();tone(660,.15);setTimeout(()=>tone(880,.2),150);
+}
 function frame(ts){
  if(!running)return;
  try{
