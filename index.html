@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v12">
+<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v13">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -142,6 +142,9 @@ const raw=[
 ]
 // Lower half is a true vertical mirror of the upper half.
 for(let y=16;y<H;y++)raw[y]=raw[H-1-y];
+// Single centered approach to the ghost-house entrance: remove the duplicate side-by-side center lanes.
+for(let y=1;y<=12;y++){const r=raw[y].split('');r[13]=' ';raw[y]=r.join('')}
+for(let y=18;y<=29;y++){const r=raw[y].split('');r[13]=' ';raw[y]=r.join('')}
 // Classic 28x31 arcade-style board: spaces are open corridors; all corridors receive pellets at game start.
 const mazeBase=raw.map((r,y)=>{const pad=Math.max(0,W-r.length),left=Math.floor(pad/2);const row=(' '.repeat(left)+r).slice(0,W).padEnd(W,' ').split('');if(y===0||y===H-1)row.fill('#');return row;});
 const maze=mazeBase.map(row=>row.slice());
@@ -281,6 +284,8 @@ function prepareLevelMaze(){
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)maze[y][x]=mazeBase[y][x]==='#'?'#':'.';
  // Four symmetric power pellets.
  maze[3][1]='o';maze[3][26]='o';maze[27][1]='o';maze[27][26]='o';
+ // Open one centered exit from the ghost house into the central vertical corridor.
+ maze[12][13]='.';
  // Keep the five-row ghost house free of pellets while preserving its walls.
  for(let y=13;y<=17;y++)for(let x=11;x<=16;x++)if(maze[y][x]!=='#')maze[y][x]=' ';
  // The player starts on an existing corridor. Clear its vertically mirrored tile too,
@@ -373,7 +378,14 @@ function ghostMove(g,dt){
   if(!options.length&&canMove(g.x,g.y,g.dir))options.push(g.dir);
   if(options.length){
    let chosen;
-   if(powerTimer>0)chosen=options[Math.floor(Math.random()*options.length)];
+   const inHouse=g.x>=11&&g.x<=16&&g.y>=13&&g.y<=17;
+   if(inHouse){
+    // Gather at x=13, then leave upward through the single door.
+    if(g.x!==13)chosen=options.includes(g.x<13?'right':'left')?(g.x<13?'right':'left'):options[0];
+    else if(g.y>12&&options.includes('up'))chosen='up';
+    else chosen=options[0];
+   }
+   else if(powerTimer>0)chosen=options[Math.floor(Math.random()*options.length)];
    else{const target= g.name==='Blinky'?[player.x,player.y]:g.name==='Pinky'?[player.x+dirs[player.dir].x*3,player.y+dirs[player.dir].y*3]:g.name==='Inky'?[player.x,player.y]:[1,19];
     options.sort((a,b)=>{const va=dirs[a],vb=dirs[b];return Math.hypot(g.x+va.x-target[0],g.y+va.y-target[1])-Math.hypot(g.x+vb.x-target[0],g.y+vb.y-target[1])});
     chosen=Math.random()<.78?options[0]:options[Math.floor(Math.random()*options.length)]
