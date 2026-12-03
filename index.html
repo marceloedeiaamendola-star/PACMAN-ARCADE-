@@ -17,7 +17,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;touch-action:none}
 body{display:flex;align-items:stretch;justify-content:center;padding:0}
-#app{position:fixed;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);width:100%;height:auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:48px minmax(0,1fr) minmax(210px,28vh);align-items:stretch;justify-items:center;gap:0;overflow:hidden;padding:0}
+#app{position:fixed;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);width:100%;height:auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:48px minmax(0,1fr) minmax(270px,36vh);align-items:stretch;justify-items:center;gap:0;overflow:hidden;padding:0}
 #hud{position:relative;top:0;z-index:3;width:100%;height:100%;min-height:48px;flex:0 0 auto;display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;column-gap:clamp(6px,2vw,14px);padding:2px 10px;font-weight:800;letter-spacing:.6px;font-size:clamp(11px,2.8vw,15px);color:#fff;overflow:visible}
 #hud .brand{color:#fff;font-size:clamp(9px,2.35vw,12px);font-weight:700;letter-spacing:.6px;text-align:center;white-space:nowrap}
 #hud .right{display:flex;align-items:center;justify-content:flex-end;gap:7px}
@@ -33,8 +33,8 @@ canvas{display:block;width:100%;height:100%;max-width:100%;max-height:100%;objec
 button{border:2px solid var(--yellow);background:#050505;color:var(--yellow);font-weight:900;letter-spacing:1.5px;padding:12px 24px;font-size:15px;border-radius:6px}
 button:active{background:var(--yellow);color:#000}
  #controls{grid-row:3;width:100%;height:100%;min-height:0;display:flex;justify-content:center;align-items:center;padding:2px 0}
- .dpad{width:100%;height:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:6px;padding:6px 10px;justify-items:stretch;align-items:stretch;flex:1;min-height:0}
- .ctrl{width:100%;height:100%;min-width:0;min-height:0;border:1px solid #777;border-radius:14px;background:linear-gradient(#333,#111);color:#fff;font-size:clamp(24px,7vw,38px);padding:0;touch-action:none;box-shadow:0 2px 4px #000}
+ .dpad{width:100%;height:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(72px,1fr));gap:8px;padding:8px 10px;justify-items:stretch;align-items:stretch;flex:1;min-height:0}
+ .ctrl{width:100%;height:100%;min-width:0;min-height:72px;border:2px solid #888;border-radius:16px;background:linear-gradient(#333,#111);color:#fff;font-size:clamp(24px,7vw,38px);padding:0;touch-action:none;box-shadow:0 2px 4px #000}
 .ctrl:active,.ctrl.active{background:#ffe500;color:#000;border-color:#ffe500}
 #donationModal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.88);padding:18px}
 #donationModal.show{display:flex}
@@ -45,12 +45,12 @@ button:active{background:var(--yellow);color:#000}
 #donationCard .pix-value{color:#ffe500;font-size:18px;font-weight:900;margin:8px}
 #closeDonation{width:100%;margin-top:10px;background:#164dff;color:#fff;border:0;border-radius:7px;padding:12px;font-size:13px}
 @media (orientation:landscape){
-  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:40px minmax(0,1fr) minmax(112px,25vh);justify-items:center}
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:40px minmax(0,1fr) minmax(160px,32vh);justify-items:center}
   #hud{grid-column:1;grid-row:1;height:40px;min-height:40px;top:0}
   #stage{grid-column:1;grid-row:2;width:100%;height:100%;max-width:100%;max-height:100%;justify-self:center;align-self:stretch}
   #controls{grid-column:1;grid-row:3;width:100%;height:100%;min-height:0;padding:0;align-self:stretch}
-  .dpad{width:100%;height:100%;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:5px;padding:5px 12px}
-  .ctrl{font-size:clamp(22px,4vh,34px)}
+  .dpad{width:100%;height:100%;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(48px,1fr));gap:6px;padding:6px 12px}
+  .ctrl{min-height:48px;font-size:clamp(24px,5vh,38px)}
 }
 </style>
 </head>
