@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v9">
+<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v12">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -140,10 +140,11 @@ const raw=[
 "#                          #",
 "############################"
 ]
-// A metade inferior espelha a metade superior do labirinto.
-for(let y=16;y<H;y++){const src=raw[H-1-y];const normalized=(' '.repeat(Math.max(0,W-src.length))+src).slice(0,W).padEnd(W,' ');raw[y]=normalized}
+// Lower half is a true vertical mirror of the upper half.
+for(let y=16;y<H;y++)raw[y]=raw[H-1-y];
 // Classic 28x31 arcade-style board: spaces are open corridors; all corridors receive pellets at game start.
-const maze=raw.map((r,y)=>{const pad=Math.max(0,W-r.length),left=Math.floor(pad/2);const row=(' '.repeat(left)+r).slice(0,W).padEnd(W,' ').split('');if(y===0||y===H-1)row.fill('#');return row;});
+const mazeBase=raw.map((r,y)=>{const pad=Math.max(0,W-r.length),left=Math.floor(pad/2);const row=(' '.repeat(left)+r).slice(0,W).padEnd(W,' ').split('');if(y===0||y===H-1)row.fill('#');return row;});
+const maze=mazeBase.map(row=>row.slice());
 function repairMazeConnectivity(){
  const start={x:13,y:26},key=(x,y)=>y*W+x,inside=(x,y)=>x>0&&x<W-1&&y>0&&y<H-1;
  const flood=()=>{const seen=new Set([key(start.x,start.y)]),q=[[start.x,start.y]];for(let i=0;i<q.length;i++){const [x,y]=q[i];for(const d of Object.values(dirs)){const nx=x+d.x,ny=y+d.y,k=key(nx,ny);if(inside(nx,ny)&&maze[ny][nx]!=='#'&&!seen.has(k)){seen.add(k);q.push([nx,ny])}}}return seen};
@@ -275,9 +276,34 @@ function updateSiren(){
 }
 function startFrightSound(){stopSiren();playAtariClip('blueghost',true)}
 function stopFrightSound(){stopAtariClip('blueghost');stopSiren()}
+function prepareLevelMaze(){
+ // Restore exactly the designed wall geometry and place pellets only on corridors.
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)maze[y][x]=mazeBase[y][x]==='#'?'#':'.';
+ // Four symmetric power pellets.
+ maze[3][1]='o';maze[3][26]='o';maze[27][1]='o';maze[27][26]='o';
+ // Keep the five-row ghost house free of pellets while preserving its walls.
+ for(let y=13;y<=17;y++)for(let x=11;x<=16;x++)if(maze[y][x]!=='#')maze[y][x]=' ';
+ // The player starts on an existing corridor. Clear its vertically mirrored tile too,
+ // keeping the pellet layout symmetric without opening any wall.
+ maze[26][12]=' ';maze[4][12]=' ';
+ // Remove pellets from disconnected corridors, but do not turn those corridors into walls.
+ const startX=12,startY=26,key=(x,y)=>y*W+x;
+ const seen=new Set([key(startX,startY)]),queue=[[startX,startY]];
+ for(let i=0;i<queue.length;i++){
+  const [x,y]=queue[i];
+  for(const d of Object.values(dirs)){
+   const nx=x+d.x,ny=y+d.y,k=key(nx,ny);
+   if(nx>=0&&nx<W&&ny>=0&&ny<H&&maze[ny][nx]!=='#'&&!seen.has(k)){seen.add(k);queue.push([nx,ny])}
+  }
+ }
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const inGhostHouse=x>=11&&x<=16&&y>=13&&y<=17;
+  if(maze[y][x]!=='#'&&!seen.has(key(x,y))&&!inGhostHouse)maze[y][x]=' ';
+ }
+}
 function resetBoard(){
  dots=0;dotsEaten=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(maze[y][x]==='.'||maze[y][x]==='o')dots++}
- player={x:13,y:26,px:13,py:23,dir:'left',next:'left',move:0, mouth:0};
+ player={x:12,y:26,px:12,py:23,dir:'left',next:'left',move:0, mouth:0};
  ghosts=[
   {x:12,y:14,px:12,py:14,dir:'left',color:'#ff3434',name:'Blinky',home:[12,14],move:0},
   {x:13,y:14,px:13,py:14,dir:'up',color:'#ff9de5',name:'Pinky',home:[13,14],move:0},
@@ -325,7 +351,7 @@ function stepEntity(e,speed,dt,isPlayer=false){
   if(!wall(nx,ny)&&canMove(nx,ny,e.next)){
    e.x=nx;e.y=ny;e.move-=1;e.dir=e.next;
    const c=maze[e.y]?.[e.x];
-   if(c==='.'||c==='o'){maze[e.y][e.x]=' ';if(fruit&&e.x===fruit.x&&e.y===fruit.y){addScore(100);fruit=null;fruitSound()}else{addScore(c==='o'?50:10);if(c==='o'){powerTimer=7;powerSound();startFrightSound()}else eatSound()}dots--;dotsEaten++;updateSiren()}
+   if(c==='.'||c==='o'){maze[e.y][e.x]=' ';if(fruit&&e.x===fruit.x&&e.y===fruit.y){addScore(100);fruit=null;fruitTimer=0;fruitSound()}else{addScore(c==='o'?50:10);if(c==='o'){powerTimer=7;powerSound();startFrightSound()}else eatSound()}dots--;dotsEaten++;updateSiren()}
   }
  }
  while(e.move>=1){
@@ -334,7 +360,7 @@ function stepEntity(e,speed,dt,isPlayer=false){
   if(canMove(e.x,e.y,e.dir)){const v=dirs[e.dir];e.x+=v.x;e.y+=v.y}
   if(isPlayer){
    const c=maze[e.y]?.[e.x];
-   if(c==='.'||c==='o'){maze[e.y][e.x]=' ';if(fruit&&e.x===fruit.x&&e.y===fruit.y){addScore(100);fruit=null;fruitSound()}else{addScore(c==='o'?50:10);if(c==='o'){powerTimer=7;powerSound();startFrightSound()}else eatSound()}dots--;dotsEaten++;updateSiren()}
+   if(c==='.'||c==='o'){maze[e.y][e.x]=' ';if(fruit&&e.x===fruit.x&&e.y===fruit.y){addScore(100);fruit=null;fruitTimer=0;fruitSound()}else{addScore(c==='o'?50:10);if(c==='o'){powerTimer=7;powerSound();startFrightSound()}else eatSound()}dots--;dotsEaten++;updateSiren()}
   }
  }
 }
@@ -367,11 +393,7 @@ function nextLevel(){
  level++;stopFrightSound();stopSiren();
  // Repor as pastilhas nos corredores antes de contar os pontos da nova fase.
  // Sem isso, resetBoard() encontrava dots=0 e nextLevel() era chamado em loop.
- maze.forEach((row,y)=>row.forEach((cell,x)=>{if(cell!=='#')maze[y][x]='.'}));
- maze[3][1]='o';maze[3][26]='o';maze[22][1]='o';maze[22][26]='o';
- for(let y=13;y<=15;y++)for(let x=11;x<=16;x++)maze[y][x]=' ';
- maze[26][13]=' ';
- resetBoard();startSiren();tone(660,.15);setTimeout(()=>tone(880,.2),150);
+ prepareLevelMaze();resetBoard();startSiren();tone(660,.15);setTimeout(()=>tone(880,.2),150);
 }
 function frame(ts){
  if(!running)return;
@@ -384,7 +406,9 @@ function frame(ts){
    if(fruit){fruitTimer-=dt;if(fruitTimer<=0)fruit=null}
    else if(Math.random()<.003){
     const candidates=[];
-    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(maze[y][x]==='.'&&Math.abs(x-player.x)+Math.abs(y-player.y)>4&&!ghosts.some(g=>Math.abs(x-g.x)+Math.abs(y-g.y)<3))candidates.push({x,y});
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+     if(maze[y][x]==='.'&&Math.abs(x-player.x)+Math.abs(y-player.y)>4&&!ghosts.some(g=>Math.abs(x-g.x)+Math.abs(y-g.y)<3))candidates.push({x,y});
+    }
     if(candidates.length){fruit=candidates[Math.floor(Math.random()*candidates.length)];fruitTimer=5}
    }
    collide();if(dots<=0)nextLevel();draw();
@@ -400,18 +424,7 @@ function frame(ts){
  }
 }
 function start(){
- audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;extraLifeAwarded=false;ui.score.textContent=0;ui.lives.textContent='♥♥♥';maze.forEach((r,y)=>r.forEach((c,x)=>{if(c!=='#')maze[y][x]='.'}));maze[3][1]='o';maze[3][26]='o';maze[22][1]='o';maze[22][26]='o';
- // clear ghost house and player spawn
- for(let y=13;y<=15;y++)for(let x=11;x<=16;x++)maze[y][x]=' ';
- maze[26][13]=' ';
- // Elimina bolsões de corredor sem ligação com a área jogável: eles não recebem pastilhas.
- const seen=new Set([26*W+13]),queue=[[13,26]];
- for(let i=0;i<queue.length;i++){const [x,y]=queue[i];for(const d of Object.values(dirs)){const nx=x+d.x,ny=y+d.y,k=ny*W+nx;if(nx>=0&&nx<W&&ny>=0&&ny<H&&maze[ny][nx]!=='#'&&!seen.has(k)){seen.add(k);queue.push([nx,ny])}}}
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const inGhostHouse=x>=11&&x<=16&&y>=13&&y<=15;
-  if(maze[y][x]!=='#'&&!seen.has(y*W+x)&&!inGhostHouse)maze[y][x]='#';
- }
- resetBoard();running=true;paused=false;over=false;ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
+ audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;extraLifeAwarded=false;ui.score.textContent=0;ui.lives.textContent='♥♥♥';prepareLevelMaze();resetBoard();running=true;paused=false;over=false;ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
 }
 function setDir(d){if(!player)return;player.next=d;if(canMove(player.x,player.y,d))player.dir=d;}
 document.querySelectorAll('[data-dir]').forEach(b=>{
