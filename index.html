@@ -141,7 +141,7 @@ const raw=[
 "############################"
 ]
 // Classic 28x31 arcade-style board: spaces are open corridors; all corridors receive pellets at game start.
-const maze=raw.map((r,y)=>{const pad=Math.max(0,W-r.length),left=Math.floor(pad/2);const row=((' '.repeat(left)+r).slice(0,W)).split('');if(y===0||y===H-1)row.fill('#');return row;});
+const maze=raw.map((r,y)=>{const pad=Math.max(0,W-r.length),left=Math.floor(pad/2);const row=(' '.repeat(left)+r).slice(0,W).padEnd(W,' ').split('');if(y===0||y===H-1)row.fill('#');return row;});
 function repairMazeConnectivity(){
  const start={x:13,y:26},key=(x,y)=>y*W+x,inside=(x,y)=>x>0&&x<W-1&&y>0&&y<H-1;
  const flood=()=>{const seen=new Set([key(start.x,start.y)]),q=[[start.x,start.y]];for(let i=0;i<q.length;i++){const [x,y]=q[i];for(const d of Object.values(dirs)){const nx=x+d.x,ny=y+d.y,k=key(nx,ny);if(inside(nx,ny)&&maze[ny][nx]!=='#'&&!seen.has(k)){seen.add(k);q.push([nx,ny])}}}return seen};
