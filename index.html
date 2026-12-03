@@ -141,7 +141,7 @@ const raw=[
 "############################"
 ]
 // A metade inferior espelha a metade superior do labirinto.
-for(let y=16;y<H;y++){const src=raw[H-1-y];const normalized=(' '.repeat(Math.max(0,W-src.length))+src).slice(0,W).padEnd(W,' ');raw[y]=normalized.split('').reverse().join('')}
+for(let y=16;y<H;y++){const src=raw[H-1-y];const normalized=(' '.repeat(Math.max(0,W-src.length))+src).slice(0,W).padEnd(W,' ');raw[y]=normalized}
 // Classic 28x31 arcade-style board: spaces are open corridors; all corridors receive pellets at game start.
 const maze=raw.map((r,y)=>{const pad=Math.max(0,W-r.length),left=Math.floor(pad/2);const row=(' '.repeat(left)+r).slice(0,W).padEnd(W,' ').split('');if(y===0||y===H-1)row.fill('#');return row;});
 function repairMazeConnectivity(){
