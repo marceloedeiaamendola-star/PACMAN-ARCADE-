@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v8">
+<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v9">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -398,7 +398,15 @@ function start(){
  audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;extraLifeAwarded=false;ui.score.textContent=0;ui.lives.textContent='♥♥♥';maze.forEach((r,y)=>r.forEach((c,x)=>{if(c!=='#')maze[y][x]='.'}));maze[3][1]='o';maze[3][26]='o';maze[22][1]='o';maze[22][26]='o';
  // clear ghost house and player spawn
  for(let y=13;y<=15;y++)for(let x=11;x<=16;x++)maze[y][x]=' ';
- maze[26][13]=' ';resetBoard();running=true;paused=false;over=false;ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
+ maze[26][13]=' ';
+ // Elimina bolsões de corredor sem ligação com a área jogável: eles não recebem pastilhas.
+ const seen=new Set([26*W+13]),queue=[[13,26]];
+ for(let i=0;i<queue.length;i++){const [x,y]=queue[i];for(const d of Object.values(dirs)){const nx=x+d.x,ny=y+d.y,k=ny*W+nx;if(nx>=0&&nx<W&&ny>=0&&ny<H&&maze[ny][nx]!=='#'&&!seen.has(k)){seen.add(k);queue.push([nx,ny])}}}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const inGhostHouse=x>=11&&x<=16&&y>=13&&y<=15;
+  if(maze[y][x]!=='#'&&!seen.has(y*W+x)&&!inGhostHouse)maze[y][x]='#';
+ }
+ resetBoard();running=true;paused=false;over=false;ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
 }
 function setDir(d){if(!player)return;player.next=d;if(canMove(player.x,player.y,d))player.dir=d;}
 document.querySelectorAll('[data-dir]').forEach(b=>{
