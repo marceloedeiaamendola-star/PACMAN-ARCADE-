@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-03">
+<meta name="app-version" content="classic-maze-2026-12-04-controls-v2">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -34,7 +34,7 @@ button{border:2px solid var(--yellow);background:#050505;color:var(--yellow);fon
 button:active{background:var(--yellow);color:#000}
  #controls{grid-row:3;width:100%;height:100%;min-height:0;display:flex;justify-content:center;align-items:center;padding:2px 0}
  .dpad{width:100%;height:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(72px,1fr));gap:6px;padding:6px 10px;justify-items:stretch;align-items:stretch;flex:1;min-height:0}
- .ctrl{position:relative;z-index:2;width:100%;height:100%;min-width:0;min-height:72px;transform:none;border:2px solid #888;border-radius:16px;background:linear-gradient(#333,#111);color:#fff;font-size:clamp(28px,8vw,44px);padding:0;touch-action:none;box-shadow:0 2px 4px #000}
+ .ctrl{position:relative;z-index:2;width:100%;height:100%;min-width:0;min-height:0;transform:none!important;border:2px solid #888;border-radius:16px;background:linear-gradient(#333,#111);color:#fff;font-size:clamp(24px,6vw,34px);padding:0;touch-action:none;box-shadow:0 2px 4px #000}
 .ctrl:active,.ctrl.active{background:#ffe500;color:#000;border-color:#ffe500}
 #donationModal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.88);padding:18px}
 #donationModal.show{display:flex}
@@ -50,7 +50,7 @@ button:active{background:var(--yellow);color:#000}
   #stage{grid-column:1;grid-row:2;width:100%;height:100%;max-width:100%;max-height:100%;justify-self:center;align-self:stretch}
   #controls{grid-column:1;grid-row:3;width:100%;height:100%;min-height:0;padding:0;align-self:stretch}
   .dpad{width:100%;height:100%;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(48px,1fr));gap:5px;padding:5px 12px}
-  .ctrl{min-height:48px;transform:none;font-size:clamp(28px,6vh,42px)}
+  .ctrl{min-height:0;transform:none!important;font-size:clamp(22px,4vh,32px)}
 }
 </style>
 </head>
