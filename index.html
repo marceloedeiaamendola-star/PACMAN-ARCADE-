@@ -404,11 +404,18 @@ document.getElementById('start').addEventListener('click',e=>{
  }
 });
 window.addEventListener('error',e=>{
+ // Ignore failed media/resource requests; audio assets have their own fallback.
+ if(e.target&&e.target!==window)return;
  running=false;cancelAnimationFrame(raf);
  ui.overlay.style.display='flex';
  ui.overlay.querySelector('.logo').textContent='ERRO NO JOGO';
- ui.overlay.querySelector('.sub').textContent=e.message||'Erro JavaScript';
- console.error('PAC-MAN runtime error:',e.error||e.message);
+ const detail=(e.message&&e.message!=='Script error.')?e.message:'Falha JavaScript';
+ const location=e.filename?(' ('+e.filename.split('/').pop()+':'+e.lineno+':'+e.colno+')'):'';
+ ui.overlay.querySelector('.sub').textContent=detail+location;
+ console.error('PAC-MAN runtime error:',{message:e.message,filename:e.filename,line:e.lineno,column:e.colno,error:e.error});
+});
+window.addEventListener('unhandledrejection',e=>{
+ console.error('PAC-MAN unhandled promise:',e.reason);
 });
 
 
