@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v6">
+<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v7">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,39 +109,39 @@ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const W=28,H=31,T=16;
 const raw=[
 "############################",
-"#............##............#",
-"#.####.#####.##.#####.####.#",
-"#o####.#####.##.#####.####o#",
-"#.####.#####.##.#####.####.#",
-"#..........................#",
-"#.####.##.########.##.####.#",
-"#.####.##.########.##.####.#",
-"#......##....##....##......#",
-"######.##### ## #####.######",
-"     #.##### ## #####.#     ",
-"     #.##          ##.#     ",
-"     #.## ###  ### ##.#     ",
-"######.## #      # ##.######",
-"      .   #      #   .      ",
-"######.## #      # ##.######",
-"     #.## ######## ##.#     ",
-"     #.##          ##.#     ",
-"     #.## ######## ##.#     ",
-"######.## ######## ##.######",
-"#............##............#",
-"#.####.#####.##.#####.####.#",
-"#o..##................##..o#",
-"###.##.##.########.##.##.###",
-"#......##....##....##......#",
-"#.##########.##.##########.#",
-"#..........................#",
-"#.####.#####.##.#####.####.#",
-"#.####.#####.##.#####.####.#",
-"#............##............#",
+"#            ##            #",
+"# XXXX XXXXX ## XXXXX XXXX #",
+"# XXXX XXXXX ## XXXXX XXXX #",
+"# XXXX XXXXX ## XXXXX XXXX #",
+"#                          #",
+"# XXXX XX ######## XX XXXX #",
+"# XXXX XX ######## XX XXXX #",
+"#      ##    ##    ##      #",
+"###### ##### ## ##### ######",
+"    # ##### ## ##### #    ",
+"    # ##          ## #    ",
+"    # ## ######## ## #    ",
+"###### ## #      # ## ######",
+"          #      #          ",
+"###### ## #      # ## ######",
+"    # ## ######## ## #    ",
+"    # ##          ## #    ",
+"    # ## ######## ## #    ",
+"###### ## ######## ## ######",
+"#            ##            #",
+"# XXXX XXXXX ## XXXXX XXXX #",
+"# XXXX XXXXX ## XXXXX XXXX #",
+"#  ##                  ##  #",
+"### ## ## ######## ## ## ###",
+"### ## ## ######## ## ## ###",
+"#      ##    ##    ##      #",
+"# ########## ## ########## #",
+"# ########## ## ########## #",
+"#                          #",
 "############################"
-];
+]
 // Classic 28x31 arcade-style board: spaces are open corridors; all corridors receive pellets at game start.
-const maze=raw.map((r,y)=>{const row=(r.length<W?r.padEnd(W,'#'):r.slice(0,W)).split('');if(y===0||y===H-1)row.fill('#');return row;});
+const maze=raw.map((r,y)=>{const pad=Math.max(0,W-r.length),left=Math.floor(pad/2);const row=((' '.repeat(left)+r).slice(0,W)).split('');if(y===0||y===H-1)row.fill('#');return row;});
 function repairMazeConnectivity(){
  const start={x:13,y:26},key=(x,y)=>y*W+x,inside=(x,y)=>x>0&&x<W-1&&y>0&&y<H-1;
  const flood=()=>{const seen=new Set([key(start.x,start.y)]),q=[[start.x,start.y]];for(let i=0;i<q.length;i++){const [x,y]=q[i];for(const d of Object.values(dirs)){const nx=x+d.x,ny=y+d.y,k=key(nx,ny);if(inside(nx,ny)&&maze[ny][nx]!=='#'&&!seen.has(k)){seen.add(k);q.push([nx,ny])}}}return seen};
@@ -153,7 +153,7 @@ function repairMazeConnectivity(){
  }
 }
 const dirs={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
-repairMazeConnectivity();
+// Maze 1 geometry transcribed to the classic 28x31 arcade layout.
 let score=0,high=+(localStorage.getItem('pacmanMRHigh')||0),lives=3,level=1,running=false,paused=false,over=false,extraLifeAwarded=false;
 let player,ghosts,dots=0,dotsEaten=0,powerTimer=0,last=0,raf=0,soundOn=true,audio=null,fruitTimer=0,fruit=null;
 let sirenOsc=null,sirenLfo=null,sirenGain=null,frightOsc=null,frightLfo=null,frightGain=null,munchToggle=false;
