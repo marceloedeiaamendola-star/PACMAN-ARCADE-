@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v5">
+<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v6">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -154,7 +154,7 @@ function repairMazeConnectivity(){
 }
 const dirs={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
 repairMazeConnectivity();
-let score=0,high=+(localStorage.getItem('pacmanMRHigh')||0),lives=3,level=1,running=false,paused=false,over=false;
+let score=0,high=+(localStorage.getItem('pacmanMRHigh')||0),lives=3,level=1,running=false,paused=false,over=false,extraLifeAwarded=false;
 let player,ghosts,dots=0,dotsEaten=0,powerTimer=0,last=0,raf=0,soundOn=true,audio=null,fruitTimer=0,fruit=null;
 let sirenOsc=null,sirenLfo=null,sirenGain=null,frightOsc=null,frightLfo=null,frightGain=null,munchToggle=false;
 document.getElementById('high').textContent=high;
@@ -286,7 +286,7 @@ function resetBoard(){
 }
 function wall(x,y){if(y<0||y>=H||x<0||x>=W)return true;return maze[y][x]==='#'}
 function canMove(x,y,d){const v=dirs[d];return !wall(x+v.x,y+v.y)}
-function addScore(n){score+=n;ui.score.textContent=score;if(score>high){high=score;ui.high.textContent=high;localStorage.setItem('pacmanMRHigh',high)}}
+function addScore(n){score+=n;ui.score.textContent=score;if(!extraLifeAwarded&&score>=10000){extraLifeAwarded=true;lives++;ui.lives.textContent='♥'.repeat(lives);tone(880,.12);setTimeout(()=>tone(1175,.18),130)}if(score>high){high=score;ui.high.textContent=high;localStorage.setItem('pacmanMRHigh',high)}}
 function drawMaze(){
  ctx.fillStyle='#000';ctx.fillRect(0,0,W*T,H*T);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -395,7 +395,7 @@ function frame(ts){
  }
 }
 function start(){
- audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;ui.score.textContent=0;ui.lives.textContent='♥♥♥';maze.forEach((r,y)=>r.forEach((c,x)=>{if(c!=='#')maze[y][x]='.'}));maze[3][1]='o';maze[3][26]='o';maze[22][1]='o';maze[22][26]='o';
+ audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;extraLifeAwarded=false;ui.score.textContent=0;ui.lives.textContent='♥♥♥';maze.forEach((r,y)=>r.forEach((c,x)=>{if(c!=='#')maze[y][x]='.'}));maze[3][1]='o';maze[3][26]='o';maze[22][1]='o';maze[22][26]='o';
  // clear ghost house and player spawn
  for(let y=13;y<=15;y++)for(let x=11;x<=16;x++)maze[y][x]=' ';
  maze[26][13]=' ';resetBoard();running=true;paused=false;over=false;ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
