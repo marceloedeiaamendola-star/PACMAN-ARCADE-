@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v16">
+<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v17">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -308,8 +308,8 @@ function drawPac(x,y,dir,mouth){
  const a=.18+Math.abs(Math.sin(mouth))* .34;
  ctx.fillStyle='#ffe500';ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,12,angle+a,angle+Math.PI*2-a);ctx.closePath();ctx.fill();
  // Small white eye with dark pupil, oriented toward the direction of travel.
- const eyeAngle=dir==='left'?angle+Math.PI/2:angle-Math.PI/2;
- const eyeX=cx+Math.cos(eyeAngle)*4,eyeY=cy+Math.sin(eyeAngle)*4;
+ const eyeX=dir==='left'?cx:cx+Math.cos(angle-Math.PI/2)*4;
+ const eyeY=dir==='left'?cy-4:cy+Math.sin(angle-Math.PI/2)*4;
  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(eyeX,eyeY,2.5,0,Math.PI*2);ctx.fill();
  ctx.fillStyle='#111';ctx.beginPath();ctx.arc(eyeX+Math.cos(angle)*1.1,eyeY+Math.sin(angle)*1.1,1.15,0,Math.PI*2);ctx.fill();
 }
