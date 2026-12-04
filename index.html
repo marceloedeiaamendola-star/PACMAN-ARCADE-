@@ -29,7 +29,7 @@ canvas{display:block;width:100%;height:100%;max-width:100%;max-height:100%;objec
 .panel{max-width:440px}
 .logo{font-size:clamp(34px,9vw,58px);font-weight:900;letter-spacing:3px;color:var(--yellow);text-shadow:3px 3px 0 #d08b00,0 0 18px #ffec00}
 .sub{color:#fff;font-size:clamp(11px,2.8vw,14px);letter-spacing:1.5px;margin:9px 0 16px}.title-brand{color:#fff;font-size:clamp(20px,5.5vw,30px);font-weight:700;letter-spacing:1px;margin:8px 0 4px}
-.instructions{font-size:clamp(11px,2.8vw,14px);line-height:1.6;color:#ddd;margin:15px auto 0;max-width:310px}
+.global-record{margin:10px auto 12px;padding:9px 14px;max-width:290px;border:1px solid #ffe500;border-radius:8px;background:rgba(30,25,0,.55);color:#ffe500;line-height:1.35}.global-record .record-title{font-size:11px;font-weight:900;letter-spacing:1.3px}.global-record .record-score{font-size:22px;font-weight:900;margin:2px 0}.global-record .record-holder{font-size:12px;color:#fff}.instructions{font-size:clamp(11px,2.8vw,14px);line-height:1.6;color:#ddd;margin:15px auto 0;max-width:310px}
 button{border:2px solid var(--yellow);background:#050505;color:var(--yellow);font-weight:900;letter-spacing:1.5px;padding:12px 24px;font-size:15px;border-radius:6px}
 button:active{background:var(--yellow);color:#000}
  #controls{grid-row:3;width:100%;height:100%;min-height:0;display:flex;justify-content:center;align-items:center;padding:2px 0}
@@ -77,6 +77,7 @@ button:active{background:var(--yellow);color:#000}
    <div class="panel">
     <div class="logo">PAC-MAN</div>
     <div class="title-brand">MR@ Systems</div><div class="sub">CLASSIC ARCADE</div>
+    <div class="global-record" id="globalRecordPanel"><div class="record-title">🏆 ALL GAMERS RECORD</div><div class="record-score" id="globalRecordScore">0</div><div class="record-holder" id="globalRecordHolder">ATARI</div></div>
     <button id="start">JOGAR</button>
     <div class="instructions">Use os controles em cruz ou deslize o dedo para mover.<br>Coma todas as bolinhas, pegue as vitaminas e fuja dos fantasmas.<br>♥ DOAR R$ 1 ajuda a manter o projeto.</div>
    </div>
@@ -161,6 +162,14 @@ let player,ghosts,dots=0,dotsEaten=0,powerTimer=0,last=0,raf=0,soundOn=true,audi
 let sirenOsc=null,sirenLfo=null,sirenGain=null,frightOsc=null,frightLfo=null,frightGain=null,munchToggle=false;
 document.getElementById('high').textContent=high;
 const ui={score:document.getElementById('score'),high:document.getElementById('high'),lives:document.getElementById('lives'),overlay:document.getElementById('overlay')};
+const RECORD_API='https://ootrlfvjvhcillfagfwk.supabase.co';
+const RECORD_KEY='sb_publishable_--6Cg0_SHADJWJ_lcnfRew_LAQFXqMk';
+let globalRecord={score:0,player_name:'ATARI'};
+function renderGlobalRecord(){const s=document.getElementById('globalRecordScore'),n=document.getElementById('globalRecordHolder');if(s)s.textContent=Number(globalRecord.score).toLocaleString('pt-BR');if(n)n.textContent=globalRecord.player_name}
+async function loadGlobalRecord(){try{const r=await fetch(RECORD_API+'/rest/v1/pacman_all_gamers_record?select=player_name,score&id=eq.1',{headers:{apikey:RECORD_KEY,Authorization:'Bearer '+RECORD_KEY}});if(!r.ok)throw new Error('HTTP '+r.status);const rows=await r.json();if(rows&&rows[0])globalRecord=rows[0];renderGlobalRecord()}catch(e){console.warn('PAC-MAN global record unavailable:',e)}}
+async function submitGlobalRecord(finalScore){if(finalScore<=globalRecord.score)return;const entered=window.prompt('NOVO ALL GAMERS RECORD!\nDigite seu nome (até 12 caracteres):','');if(entered===null)return;const playerName=entered.trim().replace(/[<>]/g,'').slice(0,12);if(!playerName){window.alert('Nome não informado. O recorde não foi enviado.');return}try{const r=await fetch(RECORD_API+'/rest/v1/rpc/submit_pacman_all_gamers_record',{method:'POST',headers:{apikey:RECORD_KEY,Authorization:'Bearer '+RECORD_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_name:playerName,p_score:finalScore})});if(!r.ok)throw new Error('HTTP '+r.status);await loadGlobalRecord();window.alert('Recorde enviado! Obrigado por jogar.')}catch(e){console.error('PAC-MAN record submit failed:',e);window.alert('Não foi possível atualizar o recorde global. Tente novamente mais tarde.')}}
+loadGlobalRecord();
+
 function audioCtx(){if(!audio){const A=window.AudioContext||window.webkitAudioContext;if(A)audio=new A()}if(audio&&audio.state==='suspended')audio.resume();return audio}
  // Emulação aproximada do Atari 2600: pulsos secos, ruído e variações bruscas de tom (chip TIA).
  function tiaTone(freq,dur=.07,vol=.045,wave='square',slide=0){if(!soundOn)return;const a=audioCtx();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=wave;o.frequency.setValueAtTime(Math.max(35,freq),a.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(35,freq+slide),a.currentTime+dur);g.gain.setValueAtTime(.001,a.currentTime);g.gain.linearRampToValueAtTime(vol,a.currentTime+.006);g.gain.setValueAtTime(vol,a.currentTime+dur*.55);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dur);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+dur+.01)}
@@ -385,7 +394,7 @@ function collide(){
   else{lives--;ui.lives.textContent='♥'.repeat(lives);stopSiren();deathSound();if(lives<=0){endGame()}else{player.x=6;player.y=23;player.dir='left';player.next='left';powerTimer=0;setTimeout(()=>{if(running)startSiren()},1250)}return}
  }}
 }
-function endGame(){running=false;stopSiren();stopFrightSound();over=true;ui.overlay.style.display='flex';ui.overlay.querySelector('.logo').textContent='GAME OVER';ui.overlay.querySelector('.sub').textContent='PONTUAÇÃO: '+score;document.getElementById('start').textContent='JOGAR NOVAMENTE'}
+function endGame(){running=false;stopSiren();stopFrightSound();over=true;document.getElementById('globalRecordPanel').style.display='none';ui.overlay.style.display='flex';ui.overlay.querySelector('.logo').textContent='GAME OVER';ui.overlay.querySelector('.sub').textContent='PONTUAÇÃO: '+score;document.getElementById('start').textContent='JOGAR NOVAMENTE';submitGlobalRecord(score)}
 function nextLevel(){
  level++;stopFrightSound();stopSiren();
  // Repor as pastilhas nos corredores antes de contar os pontos da nova fase.
@@ -421,7 +430,7 @@ function frame(ts){
  }
 }
 function start(){
- audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;extraLifeAwarded=false;ui.score.textContent=0;ui.lives.textContent='♥♥♥';prepareLevelMaze();resetBoard();running=true;paused=false;over=false;ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
+ audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;extraLifeAwarded=false;ui.score.textContent=0;ui.lives.textContent='♥♥♥';prepareLevelMaze();resetBoard();running=true;paused=false;over=false;document.getElementById('globalRecordPanel').style.display='block';ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
 }
 function setDir(d){if(!player)return;player.next=d;if(canMove(player.x,player.y,d))player.dir=d;}
 document.querySelectorAll('[data-dir]').forEach(b=>{
