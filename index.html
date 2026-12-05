@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-05-respawn-fix-v23">
+<meta name="app-version" content="classic-maze-2026-12-05-respawn-distance-15-v24">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -404,9 +404,9 @@ function respawnPlayerRandomly(){
   candidates.push({x,y,distance});
  }
  if(!candidates.length)return;
- // Prioriza locais a pelo menos quatro casas dos fantasmas; se necessário,
+ // Prioriza locais a pelo menos quinze casas de cada fantasma; se não houver,
  // escolhe o ponto livre mais distante possível da jaula.
- const safe=candidates.filter(p=>p.distance>=4);
+ const safe=candidates.filter(p=>p.distance>=15);
  const pool=safe.length?safe:candidates.filter(p=>p.distance===Math.max(...candidates.map(q=>q.distance)));
  const spawn=pool[Math.floor(Math.random()*pool.length)];
  if(maze[spawn.y][spawn.x]==='.'||maze[spawn.y][spawn.x]==='o'){
