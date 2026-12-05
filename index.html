@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-05-respawn-unified-2s-v25">
+<meta name="app-version" content="classic-maze-2026-12-05-respawn-house15-special5-v26">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -396,18 +396,22 @@ function placePlayerAtSafeRandomSpawn(){
   g.x=g.home[0];g.y=g.home[1];g.px=g.x;g.py=g.y;
   g.move=0;g.dir='up';
  });
+ const specialPellets=[];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(maze[y][x]==='o')specialPellets.push({x,y});
  const safe=[];
  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
   const cell=maze[y][x];
   if(cell==='#'||cell==='g')continue;
   const dx=Math.max(11-x,0,x-16);
   const dy=Math.max(12-y,0,y-15);
-  const distance=dx+dy;
-  if(distance>=15)safe.push({x,y});
+  const distanceFromHouse=dx+dy;
+  const distanceFromSpecial=specialPellets.length
+   ?Math.min(...specialPellets.map(p=>Math.abs(p.x-x)+Math.abs(p.y-y)))
+   :Infinity;
+  if(distanceFromHouse>=15&&distanceFromSpecial>=5)safe.push({x,y});
  }
- // Nunca reduzir o limite: se o labirinto mudar e não houver ponto seguro,
- // interrompe a transição com um erro claro em vez de iniciar perto da jaula.
- if(!safe.length)throw new Error('Não há posição livre a pelo menos 15 casas da jaula.');
+ // Exige simultaneamente 15 casas da jaula e 5 casas de qualquer pastilha especial ativa.
+ if(!safe.length)throw new Error('Não há posição livre que respeite 15 casas da jaula e 5 da pastilha especial.');
  const spawn=safe[Math.floor(Math.random()*safe.length)];
  if(maze[spawn.y][spawn.x]==='.'||maze[spawn.y][spawn.x]==='o'){
   maze[spawn.y][spawn.x]=' ';dots=Math.max(0,dots-1);dotsEaten++;
