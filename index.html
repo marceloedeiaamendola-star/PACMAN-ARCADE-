@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v19">
+<meta name="app-version" content="classic-maze-2026-12-05-ghost-speed-v20">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -361,7 +361,7 @@ function stepEntity(e,speed,dt,isPlayer=false){
  }
 }
 function ghostMove(g,dt){
- const ghostSpeed=0.53235*(1+(level-1)*0.02)*(powerTimer>0?0.80:1);
+ const ghostSpeed=7.2163*Math.min(0.95,0.75+(level-1)*0.02)*(powerTimer>0?0.80:1);
  g.move+=dt*ghostSpeed;
  while(g.move>=1){g.move-=1;
   const inHouse=g.x>=11&&g.x<=16&&g.y>=13&&g.y<=15;
