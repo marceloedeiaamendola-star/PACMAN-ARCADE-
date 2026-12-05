@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-05-respawn-distance-15-v24">
+<meta name="app-version" content="classic-maze-2026-12-05-respawn-unified-2s-v25">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -159,7 +159,7 @@ const dirs={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
 // Maze 1 geometry transcribed to the classic 28x31 arcade layout.
 let score=0,high=+(localStorage.getItem('pacmanMRHigh')||0),lives=3,level=1,running=false,paused=false,over=false,extraLifeAwarded=false;
 let player,ghosts,dots=0,dotsEaten=0,powerTimer=0,last=0,raf=0,soundOn=true,audio=null,fruitTimer=0,fruit=null;
-let deathPause=0;
+let transitionPause=0,transitionMode=null;
 let sirenOsc=null,sirenLfo=null,sirenGain=null,frightOsc=null,frightLfo=null,frightGain=null,munchToggle=false;
 document.getElementById('high').textContent=high;
 const ui={score:document.getElementById('score'),high:document.getElementById('high'),lives:document.getElementById('lives'),overlay:document.getElementById('overlay')};
@@ -299,7 +299,7 @@ function resetBoard(){
   {x:14,y:14,px:14,py:14,dir:'right',color:'#00e5ff',name:'Inky',home:[14,14],move:0},
   {x:15,y:14,px:15,py:14,dir:'up',color:'#ff9b22',name:'Clyde',home:[15,14],move:0}
  ];
- powerTimer=0;fruit=null;fruitTimer=0;deathPause=0;
+ powerTimer=0;fruit=null;fruitTimer=0;transitionPause=0;transitionMode=null;
 }
 function wall(x,y){if(y<0||y>=H||x<0||x>=W)return true;return maze[y][x]==='#'||maze[y][x]==='g'}
 function canMove(x,y,d,isGhost=false){const v=dirs[d],ny=y+v.y;let nx=x+v.x;if(ny<0||ny>=H)return false;if(ny===14&&((x===0&&d==='left')||(x===W-1&&d==='right')))return true;if(nx<0||nx>=W)return false;const c=maze[ny][nx];return c!=='#'&&(isGhost||c!=='g')}
@@ -389,53 +389,75 @@ function ghostMove(g,dt){
   }else if(canMove(g.x,g.y,g.dir,true)){const v=dirs[g.dir];g.x+=v.x;g.y+=v.y}
  }
 }
-function respawnPlayerRandomly(){
- // Primeiro recolhe todos os fantasmas para suas posições originais dentro da jaula.
+function placePlayerAtSafeRandomSpawn(){
+ // A área da jaula inclui o portão (x 11..16, y 12..15).
+ // A distância é Manhattan até o retângulo inteiro, não até um fantasma isolado.
  ghosts.forEach(g=>{
   g.x=g.home[0];g.y=g.home[1];g.px=g.x;g.py=g.y;
   g.move=0;g.dir='up';
  });
- const candidates=[];
+ const safe=[];
  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
   const cell=maze[y][x];
   if(cell==='#'||cell==='g')continue;
-  if(x>=11&&x<=16&&y>=12&&y<=15)continue;
-  const distance=Math.min(...ghosts.map(g=>Math.abs(g.x-x)+Math.abs(g.y-y)));
-  candidates.push({x,y,distance});
+  const dx=Math.max(11-x,0,x-16);
+  const dy=Math.max(12-y,0,y-15);
+  const distance=dx+dy;
+  if(distance>=15)safe.push({x,y});
  }
- if(!candidates.length)return;
- // Prioriza locais a pelo menos quinze casas de cada fantasma; se não houver,
- // escolhe o ponto livre mais distante possível da jaula.
- const safe=candidates.filter(p=>p.distance>=15);
- const pool=safe.length?safe:candidates.filter(p=>p.distance===Math.max(...candidates.map(q=>q.distance)));
- const spawn=pool[Math.floor(Math.random()*pool.length)];
+ // Nunca reduzir o limite: se o labirinto mudar e não houver ponto seguro,
+ // interrompe a transição com um erro claro em vez de iniciar perto da jaula.
+ if(!safe.length)throw new Error('Não há posição livre a pelo menos 15 casas da jaula.');
+ const spawn=safe[Math.floor(Math.random()*safe.length)];
  if(maze[spawn.y][spawn.x]==='.'||maze[spawn.y][spawn.x]==='o'){
   maze[spawn.y][spawn.x]=' ';dots=Math.max(0,dots-1);dotsEaten++;
  }
  const available=Object.keys(dirs).filter(d=>canMove(spawn.x,spawn.y,d));
  const direction=available.length?available[Math.floor(Math.random()*available.length)]:'left';
  player={x:spawn.x,y:spawn.y,px:spawn.x,py:spawn.y,dir:direction,next:direction,move:0,mouth:0};
- deathPause=1;
+}
+function beginTransition(mode){
+ if(transitionMode)return;
+ transitionMode=mode;
+ transitionPause=2;
+ stopSiren();
+ stopFrightSound();
+}
+function completeTransition(){
+ const mode=transitionMode;
+ transitionMode=null;
+ transitionPause=0;
+ if(mode==='level'){
+  level++;
+  prepareLevelMaze();
+  resetBoard();
+ }else{
+  powerTimer=0;fruit=null;fruitTimer=0;
+ }
+ placePlayerAtSafeRandomSpawn();
+ if(mode==='level'){tone(660,.15);setTimeout(()=>tone(880,.2),150)}
+ if(running&&powerTimer<=0)startSiren();
 }
 function collide(){
  for(const g of ghosts){if(Math.abs(player.x-g.x)+Math.abs(player.y-g.y)<1){
   if(powerTimer>0){addScore(200);g.x=g.home[0];g.y=g.home[1];g.dir='up';ghostSound()}
-  else{lives--;ui.lives.textContent='♥'.repeat(lives);stopSiren();deathSound();if(lives<=0){endGame()}else{respawnPlayerRandomly();powerTimer=0;setTimeout(()=>{if(running)startSiren()},1250)}return}
+  else{lives--;ui.lives.textContent='♥'.repeat(lives);stopSiren();deathSound();if(lives<=0){endGame()}else{beginTransition('death')}return}
  }}
 }
 function endGame(){running=false;stopSiren();stopFrightSound();over=true;document.getElementById('globalRecordPanel').style.display='none';ui.overlay.style.display='flex';ui.overlay.querySelector('.logo').textContent='GAME OVER';ui.overlay.querySelector('.sub').textContent='PONTUAÇÃO: '+score;document.getElementById('start').textContent='JOGAR NOVAMENTE';submitGlobalRecord(score)}
 function nextLevel(){
- level++;stopFrightSound();stopSiren();
- // Repor as pastilhas nos corredores antes de contar os pontos da nova fase.
- // Sem isso, resetBoard() encontrava dots=0 e nextLevel() era chamado em loop.
- prepareLevelMaze();resetBoard();startSiren();tone(660,.15);setTimeout(()=>tone(880,.2),150);
+ beginTransition('level');
 }
 function frame(ts){
  if(!running)return;
  try{
   const dt=Math.min((ts-last)/1000||0,.04);last=ts;
   if(!paused){
-   if(deathPause>0){deathPause=Math.max(0,deathPause-dt);draw();raf=requestAnimationFrame(frame);return;}
+   if(transitionPause>0){
+    transitionPause=Math.max(0,transitionPause-dt);
+    if(transitionPause===0)completeTransition();
+    draw();raf=requestAnimationFrame(frame);return;
+   }
    stepEntity(player,7.2163*(powerTimer>0?1.5:1),dt,true);player.mouth+=dt*12;
    ghosts.forEach(g=>ghostMove(g,dt));
    if(powerTimer>0){powerTimer-=dt;if(powerTimer<=0)stopFrightSound()}
@@ -447,7 +469,7 @@ function frame(ts){
     }
     if(candidates.length){fruit=candidates[Math.floor(Math.random()*candidates.length)];fruitTimer=5}
    }
-   collide();if(dots<=0)nextLevel();draw();
+   collide();if(!transitionMode&&dots<=0)nextLevel();draw();
   }
   raf=requestAnimationFrame(frame);
  }catch(err){
@@ -462,7 +484,7 @@ function frame(ts){
 function start(){
  audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;extraLifeAwarded=false;ui.score.textContent=0;ui.lives.textContent='♥♥♥';prepareLevelMaze();resetBoard();running=true;paused=false;over=false;document.getElementById('globalRecordPanel').style.display='block';ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
 }
-function setDir(d){if(!player||deathPause>0)return;player.next=d;if(canMove(player.x,player.y,d))player.dir=d;}
+function setDir(d){if(!player||transitionPause>0||transitionMode)return;player.next=d;if(canMove(player.x,player.y,d))player.dir=d;}
 document.querySelectorAll('[data-dir]').forEach(b=>{
  const d=b.dataset.dir;b.addEventListener('pointerdown',e=>{e.preventDefault();setDir(d);b.classList.add('active')});
  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>b.classList.remove('active')));
