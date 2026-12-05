@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v18">
+<meta name="app-version" content="classic-maze-2026-12-04-maze-max-v19">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -388,10 +388,38 @@ function ghostMove(g,dt){
   }else if(canMove(g.x,g.y,g.dir,true)){const v=dirs[g.dir];g.x+=v.x;g.y+=v.y}
  }
 }
+function respawnPlayerRandomly(){
+ const candidates=[];
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+  const cell=maze[y][x];
+  if(cell==='#'||cell==='g')continue;
+  // Não reaparecer dentro da casa dos fantasmas nem junto deles.
+  if(x>=11&&x<=16&&y>=12&&y<=15)continue;
+  if(ghosts.some(g=>Math.abs(g.x-x)+Math.abs(g.y-y)<4))continue;
+  candidates.push({x,y});
+ }
+ // Fallback para mapas com poucos espaços livres: mantém distância máxima possível.
+ if(!candidates.length){
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+   const cell=maze[y][x];
+   if(cell!=='#'&&cell!=='g'&&!(x>=11&&x<=16&&y>=12&&y<=15))candidates.push({x,y});
+  }
+ }
+ if(!candidates.length)return;
+ const spawn=candidates[Math.floor(Math.random()*candidates.length)];
+ // Se houver uma pastilha sob o ponto de reaparecimento, ela é consumida
+ // para não ficar escondida sob o Pac-Man nem causar contagem incorreta.
+ if(maze[spawn.y][spawn.x]==='.'||maze[spawn.y][spawn.x]==='o'){
+  maze[spawn.y][spawn.x]=' ';dots=Math.max(0,dots-1);dotsEaten++;
+ }
+ const available=Object.keys(dirs).filter(d=>canMove(spawn.x,spawn.y,d));
+ const direction=available.length?available[Math.floor(Math.random()*available.length)]:'left';
+ player={x:spawn.x,y:spawn.y,px:spawn.x,py:spawn.y,dir:direction,next:direction,move:0,mouth:0};
+}
 function collide(){
  for(const g of ghosts){if(Math.abs(player.x-g.x)+Math.abs(player.y-g.y)<1){
   if(powerTimer>0){addScore(200);g.x=g.home[0];g.y=g.home[1];g.dir='up';ghostSound()}
-  else{lives--;ui.lives.textContent='♥'.repeat(lives);stopSiren();deathSound();if(lives<=0){endGame()}else{player.x=6;player.y=23;player.dir='left';player.next='left';powerTimer=0;setTimeout(()=>{if(running)startSiren()},1250)}return}
+  else{lives--;ui.lives.textContent='♥'.repeat(lives);stopSiren();deathSound();if(lives<=0){endGame()}else{respawnPlayerRandomly();powerTimer=0;setTimeout(()=>{if(running)startSiren()},1250)}return}
  }}
 }
 function endGame(){running=false;stopSiren();stopFrightSound();over=true;document.getElementById('globalRecordPanel').style.display='none';ui.overlay.style.display='flex';ui.overlay.querySelector('.logo').textContent='GAME OVER';ui.overlay.querySelector('.sub').textContent='PONTUAÇÃO: '+score;document.getElementById('start').textContent='JOGAR NOVAMENTE';submitGlobalRecord(score)}
