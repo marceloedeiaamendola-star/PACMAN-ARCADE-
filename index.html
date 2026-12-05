@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-05-ghost-speed-v22">
+<meta name="app-version" content="classic-maze-2026-12-05-respawn-fix-v23">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -159,6 +159,7 @@ const dirs={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
 // Maze 1 geometry transcribed to the classic 28x31 arcade layout.
 let score=0,high=+(localStorage.getItem('pacmanMRHigh')||0),lives=3,level=1,running=false,paused=false,over=false,extraLifeAwarded=false;
 let player,ghosts,dots=0,dotsEaten=0,powerTimer=0,last=0,raf=0,soundOn=true,audio=null,fruitTimer=0,fruit=null;
+let deathPause=0;
 let sirenOsc=null,sirenLfo=null,sirenGain=null,frightOsc=null,frightLfo=null,frightGain=null,munchToggle=false;
 document.getElementById('high').textContent=high;
 const ui={score:document.getElementById('score'),high:document.getElementById('high'),lives:document.getElementById('lives'),overlay:document.getElementById('overlay')};
@@ -298,7 +299,7 @@ function resetBoard(){
   {x:14,y:14,px:14,py:14,dir:'right',color:'#00e5ff',name:'Inky',home:[14,14],move:0},
   {x:15,y:14,px:15,py:14,dir:'up',color:'#ff9b22',name:'Clyde',home:[15,14],move:0}
  ];
- powerTimer=0;fruit=null;fruitTimer=0;
+ powerTimer=0;fruit=null;fruitTimer=0;deathPause=0;
 }
 function wall(x,y){if(y<0||y>=H||x<0||x>=W)return true;return maze[y][x]==='#'||maze[y][x]==='g'}
 function canMove(x,y,d,isGhost=false){const v=dirs[d],ny=y+v.y;let nx=x+v.x;if(ny<0||ny>=H)return false;if(ny===14&&((x===0&&d==='left')||(x===W-1&&d==='right')))return true;if(nx<0||nx>=W)return false;const c=maze[ny][nx];return c!=='#'&&(isGhost||c!=='g')}
@@ -389,32 +390,32 @@ function ghostMove(g,dt){
  }
 }
 function respawnPlayerRandomly(){
+ // Primeiro recolhe todos os fantasmas para suas posições originais dentro da jaula.
+ ghosts.forEach(g=>{
+  g.x=g.home[0];g.y=g.home[1];g.px=g.x;g.py=g.y;
+  g.move=0;g.dir='up';
+ });
  const candidates=[];
  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
   const cell=maze[y][x];
   if(cell==='#'||cell==='g')continue;
-  // Não reaparecer dentro da casa dos fantasmas nem junto deles.
   if(x>=11&&x<=16&&y>=12&&y<=15)continue;
-  if(ghosts.some(g=>Math.abs(g.x-x)+Math.abs(g.y-y)<4))continue;
-  candidates.push({x,y});
- }
- // Fallback para mapas com poucos espaços livres: mantém distância máxima possível.
- if(!candidates.length){
-  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
-   const cell=maze[y][x];
-   if(cell!=='#'&&cell!=='g'&&!(x>=11&&x<=16&&y>=12&&y<=15))candidates.push({x,y});
-  }
+  const distance=Math.min(...ghosts.map(g=>Math.abs(g.x-x)+Math.abs(g.y-y)));
+  candidates.push({x,y,distance});
  }
  if(!candidates.length)return;
- const spawn=candidates[Math.floor(Math.random()*candidates.length)];
- // Se houver uma pastilha sob o ponto de reaparecimento, ela é consumida
- // para não ficar escondida sob o Pac-Man nem causar contagem incorreta.
+ // Prioriza locais a pelo menos quatro casas dos fantasmas; se necessário,
+ // escolhe o ponto livre mais distante possível da jaula.
+ const safe=candidates.filter(p=>p.distance>=4);
+ const pool=safe.length?safe:candidates.filter(p=>p.distance===Math.max(...candidates.map(q=>q.distance)));
+ const spawn=pool[Math.floor(Math.random()*pool.length)];
  if(maze[spawn.y][spawn.x]==='.'||maze[spawn.y][spawn.x]==='o'){
   maze[spawn.y][spawn.x]=' ';dots=Math.max(0,dots-1);dotsEaten++;
  }
  const available=Object.keys(dirs).filter(d=>canMove(spawn.x,spawn.y,d));
  const direction=available.length?available[Math.floor(Math.random()*available.length)]:'left';
  player={x:spawn.x,y:spawn.y,px:spawn.x,py:spawn.y,dir:direction,next:direction,move:0,mouth:0};
+ deathPause=1;
 }
 function collide(){
  for(const g of ghosts){if(Math.abs(player.x-g.x)+Math.abs(player.y-g.y)<1){
@@ -434,6 +435,7 @@ function frame(ts){
  try{
   const dt=Math.min((ts-last)/1000||0,.04);last=ts;
   if(!paused){
+   if(deathPause>0){deathPause=Math.max(0,deathPause-dt);draw();raf=requestAnimationFrame(frame);return;}
    stepEntity(player,7.2163*(powerTimer>0?1.5:1),dt,true);player.mouth+=dt*12;
    ghosts.forEach(g=>ghostMove(g,dt));
    if(powerTimer>0){powerTimer-=dt;if(powerTimer<=0)stopFrightSound()}
@@ -460,7 +462,7 @@ function frame(ts){
 function start(){
  audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;extraLifeAwarded=false;ui.score.textContent=0;ui.lives.textContent='♥♥♥';prepareLevelMaze();resetBoard();running=true;paused=false;over=false;document.getElementById('globalRecordPanel').style.display='block';ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
 }
-function setDir(d){if(!player)return;player.next=d;if(canMove(player.x,player.y,d))player.dir=d;}
+function setDir(d){if(!player||deathPause>0)return;player.next=d;if(canMove(player.x,player.y,d))player.dir=d;}
 document.querySelectorAll('[data-dir]').forEach(b=>{
  const d=b.dataset.dir;b.addEventListener('pointerdown',e=>{e.preventDefault();setDir(d);b.classList.add('active')});
  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>b.classList.remove('active')));
