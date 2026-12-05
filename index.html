@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-05-respawn-house15-special5-pause1-v27">
+<meta name="app-version" content="classic-maze-2026-12-05-home-donate-phase-display-v28">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,6 +21,7 @@ body{display:flex;align-items:stretch;justify-content:center;padding:0}
 #hud{position:relative;top:0;z-index:3;width:100%;height:100%;min-height:48px;flex:0 0 auto;display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;column-gap:clamp(6px,2vw,14px);padding:2px 10px;font-weight:800;letter-spacing:.6px;font-size:clamp(11px,2.8vw,15px);color:#fff;overflow:visible}
 #hud .brand{color:#fff;font-size:clamp(9px,2.35vw,12px);font-weight:700;letter-spacing:.6px;text-align:center;white-space:nowrap}
 #hud .right{display:flex;align-items:center;justify-content:flex-end;gap:7px}
+.phase-display{color:#ffe500;font-weight:900;white-space:nowrap}
 #donate{background:#164dff;border:1px solid #4b83ff;color:#fff;border-radius:7px;font-size:11px;padding:7px 10px;letter-spacing:.6px;font-weight:900}
 #donate:active{background:#ffe500;color:#000}
 #stage{position:relative;grid-row:2;align-self:stretch;justify-self:center;min-width:0;min-height:0;width:100%;height:100%;max-width:100%;max-height:100%;aspect-ratio:auto;display:flex;align-items:center;justify-content:center;overflow:hidden}
@@ -69,7 +70,7 @@ button:active{background:var(--yellow);color:#000}
   <div>SCORE <span id="score">0</span></div>
   <div>HI <span id="high">0</span></div>
   <div class="brand">MR@ Systems</div>
-  <div class="right"><span id="lives">♥♥♥</span><button id="donate">♥ DOAR R$ 1</button></div>
+  <div class="right"><span class="phase-display">FASE <span id="level">1</span></span><span id="lives">♥♥♥</span></div>
  </div>
  <div id="stage">
   <canvas id="game" width="448" height="496" aria-label="Jogo PAC-MAN"></canvas>
@@ -79,7 +80,8 @@ button:active{background:var(--yellow);color:#000}
     <div class="title-brand">MR@ Systems</div><div class="sub">CLASSIC ARCADE</div>
     <div class="global-record" id="globalRecordPanel"><div class="record-title">🏆 ALL GAMERS RECORD</div><div class="record-score" id="globalRecordScore">0</div><div class="record-holder" id="globalRecordHolder">ATARI</div></div>
     <button id="start">JOGAR</button>
-    <div class="instructions">Use os controles em cruz ou deslize o dedo para mover.<br>Coma todas as bolinhas, pegue as vitaminas e fuja dos fantasmas.<br>♥ DOAR R$ 1 ajuda a manter o projeto.</div>
+    <button id="donate">♥ DOAR R$ 1</button>
+    <div class="instructions">Use os controles em cruz ou deslize o dedo para mover.<br>Coma todas as bolinhas, pegue as vitaminas e fuja dos fantasmas.</div>
    </div>
   </div>
  </div>
@@ -433,6 +435,7 @@ function completeTransition(){
  transitionPause=0;
  if(mode==='level'){
   level++;
+  document.getElementById('level').textContent=level;
   prepareLevelMaze();
   resetBoard();
  }else{
@@ -486,7 +489,7 @@ function frame(ts){
  }
 }
 function start(){
- audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;extraLifeAwarded=false;ui.score.textContent=0;ui.lives.textContent='♥♥♥';prepareLevelMaze();resetBoard();running=true;paused=false;over=false;document.getElementById('globalRecordPanel').style.display='block';ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
+ audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;document.getElementById('level').textContent=level;extraLifeAwarded=false;ui.score.textContent=0;ui.lives.textContent='♥♥♥';prepareLevelMaze();resetBoard();running=true;paused=false;over=false;document.getElementById('globalRecordPanel').style.display='block';ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
 }
 function setDir(d){if(!player||transitionPause>0||transitionMode)return;player.next=d;if(canMove(player.x,player.y,d))player.dir=d;}
 document.querySelectorAll('[data-dir]').forEach(b=>{
