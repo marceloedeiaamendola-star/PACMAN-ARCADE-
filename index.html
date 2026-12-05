@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-05-home-donate-phase-display-v28">
+<meta name="app-version" content="classic-maze-2026-12-05-extra-life-per-phase-v29">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -159,7 +159,7 @@ function repairMazeConnectivity(){
 }
 const dirs={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
 // Maze 1 geometry transcribed to the classic 28x31 arcade layout.
-let score=0,high=+(localStorage.getItem('pacmanMRHigh')||0),lives=3,level=1,running=false,paused=false,over=false,extraLifeAwarded=false;
+let score=0,high=+(localStorage.getItem('pacmanMRHigh')||0),lives=3,level=1,running=false,paused=false,over=false;
 let player,ghosts,dots=0,dotsEaten=0,powerTimer=0,last=0,raf=0,soundOn=true,audio=null,fruitTimer=0,fruit=null;
 let transitionPause=0,transitionMode=null;
 let sirenOsc=null,sirenLfo=null,sirenGain=null,frightOsc=null,frightLfo=null,frightGain=null,munchToggle=false;
@@ -305,7 +305,7 @@ function resetBoard(){
 }
 function wall(x,y){if(y<0||y>=H||x<0||x>=W)return true;return maze[y][x]==='#'||maze[y][x]==='g'}
 function canMove(x,y,d,isGhost=false){const v=dirs[d],ny=y+v.y;let nx=x+v.x;if(ny<0||ny>=H)return false;if(ny===14&&((x===0&&d==='left')||(x===W-1&&d==='right')))return true;if(nx<0||nx>=W)return false;const c=maze[ny][nx];return c!=='#'&&(isGhost||c!=='g')}
-function addScore(n){score+=n;ui.score.textContent=score;if(!extraLifeAwarded&&score>=10000){extraLifeAwarded=true;lives++;ui.lives.textContent='♥'.repeat(lives);tone(880,.12);setTimeout(()=>tone(1175,.18),130)}if(score>high){high=score;ui.high.textContent=high;localStorage.setItem('pacmanMRHigh',high)}}
+function addScore(n){score+=n;ui.score.textContent=score;if(score>high){high=score;ui.high.textContent=high;localStorage.setItem('pacmanMRHigh',high)}}
 function drawMaze(){
  ctx.fillStyle='#000';ctx.fillRect(0,0,W*T,H*T);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -434,6 +434,10 @@ function completeTransition(){
  transitionMode=null;
  transitionPause=0;
  if(mode==='level'){
+  // Atari 2600 rule: award one extra life after each completed maze.
+  lives++;
+  ui.lives.textContent='♥'.repeat(lives);
+  tone(880,.12);setTimeout(()=>tone(1175,.18),130);
   level++;
   document.getElementById('level').textContent=level;
   prepareLevelMaze();
@@ -489,7 +493,7 @@ function frame(ts){
  }
 }
 function start(){
- audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;document.getElementById('level').textContent=level;extraLifeAwarded=false;ui.score.textContent=0;ui.lives.textContent='♥♥♥';prepareLevelMaze();resetBoard();running=true;paused=false;over=false;document.getElementById('globalRecordPanel').style.display='block';ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
+ audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;document.getElementById('level').textContent=level;ui.score.textContent=0;ui.lives.textContent='♥♥♥';prepareLevelMaze();resetBoard();running=true;paused=false;over=false;document.getElementById('globalRecordPanel').style.display='block';ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
 }
 function setDir(d){if(!player||transitionPause>0||transitionMode)return;player.next=d;if(canMove(player.x,player.y,d))player.dir=d;}
 document.querySelectorAll('[data-dir]').forEach(b=>{
