@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="app-version" content="classic-maze-2026-12-05-extra-life-per-phase-v29">
+<meta name="app-version" content="classic-maze-2026-12-05-pacman-life-counter-v30">
 <link rel="apple-touch-icon" sizes="180x180" href="pacman-home-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,7 +19,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:
 body{display:flex;align-items:stretch;justify-content:center;padding:0}
 #app{position:fixed;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);width:100%;height:auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:48px minmax(0,1fr) 158px;align-items:stretch;justify-items:center;gap:0;overflow:hidden;padding:0}
 #hud{position:relative;top:0;z-index:3;width:100%;height:100%;min-height:48px;flex:0 0 auto;display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;column-gap:clamp(6px,2vw,14px);padding:2px 10px;font-weight:800;letter-spacing:.6px;font-size:clamp(11px,2.8vw,15px);color:#fff;overflow:visible}
-#hud .brand{color:#fff;font-size:clamp(9px,2.35vw,12px);font-weight:700;letter-spacing:.6px;text-align:center;white-space:nowrap}
+#hud .right{display:flex;align-items:center;gap:10px}.phase-display{white-space:nowrap}#lives{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-weight:900}.life-pacman{display:inline-block;width:17px;height:17px;border-radius:50%;background:conic-gradient(from 45deg,transparent 0deg 75deg,#ffe500 75deg 360deg);flex:none}.brand{color:#fff;font-size:clamp(9px,2.35vw,12px);font-weight:700;letter-spacing:.6px;text-align:center;white-space:nowrap}
 #hud .right{display:flex;align-items:center;justify-content:flex-end;gap:7px}
 .phase-display{color:#ffe500;font-weight:900;white-space:nowrap}
 #donate{background:#164dff;border:1px solid #4b83ff;color:#fff;border-radius:7px;font-size:11px;padding:7px 10px;letter-spacing:.6px;font-weight:900}
@@ -70,7 +70,7 @@ button:active{background:var(--yellow);color:#000}
   <div>SCORE <span id="score">0</span></div>
   <div>HI <span id="high">0</span></div>
   <div class="brand">MR@ Systems</div>
-  <div class="right"><span class="phase-display">FASE <span id="level">1</span></span><span id="lives">♥♥♥</span></div>
+  <div class="right"><span class="phase-display">FASE <span id="level">1</span></span><span id="lives" aria-label="Vidas"><span class="life-pacman" aria-hidden="true"></span><span id="lifeCount">3</span></span></div>
  </div>
  <div id="stage">
   <canvas id="game" width="448" height="496" aria-label="Jogo PAC-MAN"></canvas>
@@ -165,6 +165,7 @@ let transitionPause=0,transitionMode=null;
 let sirenOsc=null,sirenLfo=null,sirenGain=null,frightOsc=null,frightLfo=null,frightGain=null,munchToggle=false;
 document.getElementById('high').textContent=high;
 const ui={score:document.getElementById('score'),high:document.getElementById('high'),lives:document.getElementById('lives'),overlay:document.getElementById('overlay')};
+function updateLivesDisplay(){document.getElementById('lifeCount').textContent=lives;}
 const RECORD_API='https://ootrlfvjvhcillfagfwk.supabase.co';
 const RECORD_KEY='sb_publishable_--6Cg0_SHADJWJ_lcnfRew_LAQFXqMk';
 let globalRecord={score:0,player_name:'ATARI'};
@@ -434,14 +435,14 @@ function completeTransition(){
  transitionMode=null;
  transitionPause=0;
  if(mode==='level'){
-  // Atari 2600 rule: award one extra life after each completed maze.
-  lives++;
-  ui.lives.textContent='♥'.repeat(lives);
-  tone(880,.12);setTimeout(()=>tone(1175,.18),130);
+  // Atari 2600 rule: one extra life for each maze completed.
   level++;
   document.getElementById('level').textContent=level;
   prepareLevelMaze();
   resetBoard();
+  lives++;
+  updateLivesDisplay();
+  tone(880,.12);setTimeout(()=>tone(1175,.18),130);
  }else{
   powerTimer=0;fruit=null;fruitTimer=0;
  }
@@ -452,7 +453,7 @@ function completeTransition(){
 function collide(){
  for(const g of ghosts){if(Math.abs(player.x-g.x)+Math.abs(player.y-g.y)<1){
   if(powerTimer>0){addScore(200);g.x=g.home[0];g.y=g.home[1];g.dir='up';ghostSound()}
-  else{lives--;ui.lives.textContent='♥'.repeat(lives);stopSiren();deathSound();if(lives<=0){endGame()}else{beginTransition('death')}return}
+  else{lives--;updateLivesDisplay();stopSiren();deathSound();if(lives<=0){endGame()}else{beginTransition('death')}return}
  }}
 }
 function endGame(){running=false;stopSiren();stopFrightSound();over=true;document.getElementById('globalRecordPanel').style.display='none';ui.overlay.style.display='flex';ui.overlay.querySelector('.logo').textContent='GAME OVER';ui.overlay.querySelector('.sub').textContent='PONTUAÇÃO: '+score;document.getElementById('start').textContent='JOGAR NOVAMENTE';submitGlobalRecord(score)}
@@ -493,7 +494,7 @@ function frame(ts){
  }
 }
 function start(){
- audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;document.getElementById('level').textContent=level;ui.score.textContent=0;ui.lives.textContent='♥♥♥';prepareLevelMaze();resetBoard();running=true;paused=false;over=false;document.getElementById('globalRecordPanel').style.display='block';ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
+ audioCtx();preloadAtariClips();stopSiren();stopFrightSound();startSound();score=0;lives=3;level=1;document.getElementById('level').textContent=level;ui.score.textContent=0;updateLivesDisplay();prepareLevelMaze();resetBoard();running=true;paused=false;over=false;document.getElementById('globalRecordPanel').style.display='block';ui.overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);setTimeout(()=>{if(running&&powerTimer<=0)startSiren()},4300);
 }
 function setDir(d){if(!player||transitionPause>0||transitionMode)return;player.next=d;if(canMove(player.x,player.y,d))player.dir=d;}
 document.querySelectorAll('[data-dir]').forEach(b=>{
